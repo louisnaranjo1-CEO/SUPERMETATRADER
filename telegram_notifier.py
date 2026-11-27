@@ -1176,6 +1176,7 @@ def build_optimal_schedule_message() -> Tuple[str, Dict[str, Any]]:
         is_us_dst = False
     eff_flat = "16:55" if (raw_flat == "15:55" and bool(cfg.get("use_dynamic_dst_sessions", True)) and not is_us_dst) else raw_flat
     ny_win_lbl = "09:00 AM – 10:59 AM VNZ (EDT)" if is_us_dst else "09:00 AM – 09:59 AM VNZ (EST)"
+    ny_mr_lbl = "11:00 AM – 03:59 PM VNZ" if is_us_dst else "10:00 AM – 03:59 PM VNZ"
     srv_reset_lbl = "05:00 PM VNZ (EEST)" if is_us_dst else "06:00 PM VNZ (EET)"
     text = (
         f"🕒 <b>HORARIOS &amp; PRESUPUESTO ADR {html.escape(STRATEGY_VERSION)} (Venezuela · UTC-4 · {html.escape(season_lbl)})</b>\n"
@@ -1187,7 +1188,7 @@ def build_optimal_schedule_message() -> Tuple[str, Dict[str, Any]]:
         "• <b>09:00 PM – 10:59 PM VNZ:</b> Apertura Tokio (<code>γ_ADR = 0.35</code> · ORB solo <b>USDJPY</b>).\n\n"
         "⚡ <b>2. Ventanas Laterales VWAP Range MR:</b>\n"
         "• <b>04:00 AM – 07:59 AM VNZ:</b> Sesión Europea media (ADX &lt; 20 → VWAP Range MR).\n"
-        f"• <b>11:00 AM – {html.escape(eff_flat)} VNZ:</b> Tarde NY (<code>γ_ADR = 0.45</code> · reversión VWAP).\n"
+        f"• <b>{ny_mr_lbl}:</b> Tarde NY (<code>γ_ADR = 0.45</code> · reversión VWAP).\n"
         "• <b>11:00 PM – 01:59 AM VNZ:</b> Sesión Asiática tranquila (ADX &lt; 20).\n\n"
         "🛑 <b>3. Protecciones Horarias y Cierres:</b>\n"
         "• <b>Pre-Apertura 1h bloqueada:</b> 02:00, 08:00, 16:00 y 20:00 VNZ (esperando impulso ORB).\n"
