@@ -1100,3 +1100,79 @@ def dispatch_sl_close_chart_telegram_async(
             send_telegram_message(caption_html)
 
     threading.Thread(target=_worker, daemon=True).start()
+
+
+
+def dispatch_live_position_chart_telegram_async(
+    engine: Any,
+    pos: Dict[str, Any],
+    chat_id: Optional[str] = None,
+) -> None:
+    """
+    Genera y envía por Telegram (en segundo plano) el gráfico M5 actualizado en vivo
+    de una posición abierta (para `/status` y `/audit`), mostrando precio actual, entrada, SL y TP.
+    """
+    def _worker() -> None:
+        try:
+            ticket = int(pos.get("ticket") or 0)
+            raw_sym = str(pos.get("symbol") or "")
+            if ticket <= 0 or not raw_sym:
+                return
+            df_m5 = engine.get_ohlcv(raw_sym, "M5", count=350)
+            if df_m5 is None or len(df_m5) < 25:
+                return
+            specs = engine.get_symbol_specs(raw_sym) or {}
+            digits = int(specs.get("digits", 3 if "JPY" in raw_sym.upper() else 5))
+            pip_size = float(specs.get("pip_size", 0.01 if "JPY" in raw_sym.upper() else 0.0001)) or 0.0001
+            entry_p = float(pos.get("price_open") or 0.0)
+            curr_p = float(pos.get("price_current") or entry_p)
+            sl_p = float(pos.get("sl") or 0.0)
+            tp_p = float(pos.get("tp") or 0.0)
+            vol = float(pos.get("volume") or 0.0)
+            side = str(pos.get("side") or "BUY").upper()
+            r_mult = float(pos.get("r_multiple") or 0.0)
+            net_pnl = float(pos.get("profit") or 0.0) + float(pos.get("swap") or 0.0)
+            sl_pips = round(abs(entry_p - sl_p) / pip_size, 1) if (sl_p > 0 and entry_p > 0) else 0.0
+            tp_pips = round(abs(tp_p - entry_p) / pip_size, 1) if (tp_p > 0 and entry_p > 0) else 0.0
+            rr_val = round(tp_pips / sl_pips, 2) if sl_pips > 0 else 1.5
+            vnz_str = (datetime.now(timezone.utc) - timedelta(hours=4)).strftime("%I:%M:%S %p")
+
+            png_bytes = render_open_trade_chart(
+                df_m5,
+                symbol=raw_sym,
+                side=side,
+                ticket=ticket,
+                entry_price=entry_p,
+                planned_entry=entry_p,
+                sl=sl_p,
+                tp=tp_p,
+                sl_pips=sl_pips,
+                tp_pips=tp_pips,
+                rr_ratio=rr_val,
+                volume=vol,
+                risk_usd=0.0,
+                risk_pct=0.5,
+                potential_profit_usd=0.0,
+                setup_label="EN VIVO",
+                vnz_time_str=vnz_str,
+                digits=digits,
+            )
+            icon = "🟢" if net_pnl >= 0 else "🔴"
+            cap = (
+                f"📸 <b>GRÁFICO EN VIVO · #{ticket} {raw_sym} ({side})</b>\n"
+                f"• <b>Entrada ➔ Actual:</b> <code>{_fmt_price(entry_p, digits)}</code> ➔ <code>{_fmt_price(curr_p, digits)}</code>\n"
+                f"• <b>Flotante:</b> {icon} <b>${net_pnl:+.2f} USD</b> (<code>{r_mult:+.2f}R</code>) | "
+                f"<b>SL:</b> <code>{_fmt_price(sl_p, digits)}</code> | <b>TP:</b> <code>{_fmt_price(tp_p, digits)}</code>"
+            )
+            from telegram_notifier import send_telegram_photo
+            send_telegram_photo(
+                photo_bytes=png_bytes,
+                filename=f"live_{ticket}_{raw_sym}.png",
+                caption=cap,
+                chat_id=chat_id,
+                fallback_to_text=True,
+            )
+        except Exception as exc:
+            print(f"[TradeChartRenderer] Aviso enviando gráfico en vivo #{pos.get('ticket')}: {exc}")
+
+    threading.Thread(target=_worker, name=f"LiveChart-{pos.get('ticket', 0)}", daemon=True).start()

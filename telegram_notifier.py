@@ -2176,6 +2176,12 @@ class TelegramCommandListener:
                                     answer_callback_query(cb_id)
                                     status_msg, markup = generate_account_status_message(self.engine)
                                     send_telegram_message(status_msg, chat_id=cb_from_id, reply_markup=markup)
+                                    try:
+                                        from trade_chart_renderer import dispatch_live_position_chart_telegram_async
+                                        for _pos_st in (self.engine.get_open_positions() or [])[:3]:
+                                            dispatch_live_position_chart_telegram_async(self.engine, _pos_st, chat_id=cb_from_id)
+                                    except Exception:
+                                        pass
                                 elif cb_data == "cmd_horarios":
                                     answer_callback_query(cb_id)
                                     sch_msg, sch_markup = build_optimal_schedule_message()
@@ -2348,6 +2354,16 @@ class TelegramCommandListener:
                                             if ai_meta.get("context_data_html"):
                                                 time.sleep(0.35)
                                                 send_telegram_long_html(str(ai_meta["context_data_html"]), chat_id=_cid, timeout=15)
+                                            try:
+                                                from trade_chart_renderer import dispatch_live_position_chart_telegram_async
+                                                _pos_ai = next(
+                                                    (p for p in (self.engine.get_open_positions() or []) if int(p.get("ticket", 0)) == _tk),
+                                                    None,
+                                                )
+                                                if _pos_ai is not None:
+                                                    dispatch_live_position_chart_telegram_async(self.engine, _pos_ai, chat_id=_cid)
+                                            except Exception:
+                                                pass
                                         except Exception as ai_exc:
                                             send_telegram_message(
                                                 f"⚠️ Error analizando #{_tk} ({html.escape(str(_mi['label']))}): {html.escape(str(ai_exc))}",
@@ -2481,6 +2497,12 @@ class TelegramCommandListener:
                         elif cmd in ("status", "/status", "estatus", "balance", "/balance", "cuenta", "/cuenta"):
                             status_msg, markup = generate_account_status_message(self.engine)
                             send_telegram_message(status_msg, chat_id=sender_chat_id, reply_markup=markup)
+                            try:
+                                from trade_chart_renderer import dispatch_live_position_chart_telegram_async
+                                for _pos_st in (self.engine.get_open_positions() or [])[:3]:
+                                    dispatch_live_position_chart_telegram_async(self.engine, _pos_st, chat_id=sender_chat_id)
+                            except Exception:
+                                pass
                         elif cmd in ("/start", "start"):
                             # Si estaba pausado, reanudar de forma atómica bajo CONFIG_FILE_LOCK
                             cfg_path = Path(__file__).resolve().parent / "trader" / "config.json"
