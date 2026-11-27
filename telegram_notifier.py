@@ -803,10 +803,31 @@ def get_next_killzone_info(session_open_only: Optional[bool] = None) -> Dict[str
         return {
             "in_kz": False,
             "is_weekend": True,
+            "is_friday_cutoff": False,
             "session_open_only": bool(session_open_only),
             "next_name": "Reapertura de Mercado",
             "next_time": reopen_str,
             "time_left": "Fin de Semana",
+            "now_ven": now_ven.strftime("%I:%M %p"),
+        }
+
+    # Corte preventivo de viernes (`friday_cutoff_vnz`, ej. 15:00 VNZ): sin más entradas hasta reapertura del domingo
+    raw_fri_cut = str(cfg.get("friday_cutoff_vnz", "15:00") or "15:00").strip()
+    fri_cut_dec = 15.0
+    try:
+        fp = raw_fri_cut.split(":")
+        fri_cut_dec = int(fp[0]) + (int(fp[1]) / 60.0 if len(fp) > 1 else 0.0)
+    except Exception:
+        fri_cut_dec = 15.0
+    if weekday == 4 and cur_dec >= fri_cut_dec:
+        return {
+            "in_kz": False,
+            "is_weekend": False,
+            "is_friday_cutoff": True,
+            "session_open_only": bool(session_open_only),
+            "next_name": "Reapertura de Mercado",
+            "next_time": reopen_str,
+            "time_left": "Corte Viernes",
             "now_ven": now_ven.strftime("%I:%M %p"),
         }
 
@@ -1354,7 +1375,9 @@ def generate_main_menu_message(engine: Optional[Any] = None) -> Tuple[str, Dict[
     elif is_paused:
         status_str = "⏸️ PAUSADO"
     elif kz.get("is_weekend"):
-        status_str = "🏖️ FIN DE SEMANA"
+        status_str = f"🏖️ FIN DE SEMANA · Reapertura {kz.get('next_time', 'Domingo')}"
+    elif kz.get("is_friday_cutoff"):
+        status_str = f"🔒 CORTE VIERNES · Reapertura {kz.get('next_time', 'Domingo')}"
     elif kz.get("in_kz"):
         status_str = f"🟢 OPERANDO ({kz.get('rem_str', '')})"
     else:
@@ -1383,16 +1406,16 @@ def generate_main_menu_message(engine: Optional[Any] = None) -> Tuple[str, Dict[
     text = (
         f"🎛️ <b>PANEL DE CONTROL · [{html.escape(str(badge))}] · {html.escape(STRATEGY_VERSION)}</b>\n"
         f"━━━━━━━━━━━━━━\n"
-        f"• <b>Estado:</b> {html.escape(str(status_str))}\n"
-        f"• <b>Cuenta MT5:</b> <code>{acc_login}</code> ({html.escape(acc_server)})\n"
-        f"• <b>Balance / Eq:</b> <code>${bal:,.2f}</code> / <code>${eq:,.2f}</code> (Live: <code>${live_cap:,.2f}</code>)\n"
-        f"• <b>Flotante ({open_cnt} pos):</b> <code>{float_txt}</code> | <b>Srv:</b> <code>{srv_now.strftime('%H:%M')}</code>\n"
-        f"• <b>Riesgo Fijo:</b> <code>{r_plan['effective_pct']:.2f}%</code> (<code>${r_plan['recommended_risk_usd']:.2f}</code> · sin recorte racha) | <b>Trades:</b> <code>{trades_done}/{max_daily_trades}</code> | <b>SLs:</b> <code>{sl_count}/{max_sl_day}</code>\n"
-        f"• <b>DD Diario Bot:</b> <code>{dd_used_pct:.2f}% / {dll_cap_pct:.2f}%</code> (Buffer -4% Oficial: <code>${official_daily_buf:,.2f}</code>)\n"
-        f"• <b>Colchón -{static_dd_pct:.0f}% (${static_floor:,.0f}):</b> <code>${cushion_usd:,.2f}</code> (<code>{cushion_pct:.2f}%</code>)\n"
-        f"• <b>Margen:</b> <code>{margin_pct:.1f}% / 35.0%</code> | <b>Salidas:</b> <code>{be_panel_txt}</code>\n"
-        f"• <b>Ejecución:</b> <code>0 ms LLM pre-trade</code> · <b>IA:</b> <code>Auditoría Post-Ejecución</code>\n"
-        f"• <b>Objetivo Fase {phase_num}:</b> <code>{prog_pct:+.2f}% / +{phase_target_pct:.1f}%</code> (Meta: <code>+${phase_target_usd:,.2f}</code>)"
+        f"📡 <b>Estado:</b> {html.escape(str(status_str))}\n"
+        f"🏦 <b>Cuenta MT5:</b> <code>{acc_login}</code> ({html.escape(acc_server)})\n\n"
+        f"💰 <b>Balance / Eq:</b> <code>${bal:,.2f}</code> / <code>${eq:,.2f}</code> (Live: <code>${live_cap:,.2f}</code>)\n"
+        f"📈 <b>Flotante ({open_cnt} pos):</b> <code>{float_txt}</code> | 🕒 <b>Srv:</b> <code>{srv_now.strftime('%H:%M')}</code>\n\n"
+        f"⚖️ <b>Riesgo Fijo:</b> <code>{r_plan['effective_pct']:.2f}%</code> (<code>${r_plan['recommended_risk_usd']:.2f}</code>) | <b>Trades:</b> <code>{trades_done}/{max_daily_trades}</code> | <b>SLs:</b> <code>{sl_count}/{max_sl_day}</code>\n"
+        f"📉 <b>DD Diario Bot:</b> <code>{dd_used_pct:.2f}% / {dll_cap_pct:.2f}%</code> (Buffer -4%: <code>${official_daily_buf:,.2f}</code>)\n"
+        f"🛡️ <b>Colchón -{static_dd_pct:.0f}% (${static_floor:,.0f}):</b> <code>${cushion_usd:,.2f}</code> (<code>{cushion_pct:.2f}%</code>)\n"
+        f"⚙️ <b>Margen:</b> <code>{margin_pct:.1f}% / 35.0%</code> | 🪜 <b>Salidas:</b> <code>{be_panel_txt}</code>\n\n"
+        f"⚡ <b>Ejecución:</b> <code>0 ms LLM pre-trade</code> · 🤖 <b>IA:</b> <code>Post-Ejecución</code>\n"
+        f"🏆 <b>Objetivo Fase {phase_num}:</b> <code>{prog_pct:+.2f}% / +{phase_target_pct:.1f}%</code> (Meta: <code>+${phase_target_usd:,.2f}</code>)"
     )
 
     keyboard = {
