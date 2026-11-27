@@ -604,6 +604,10 @@ class SentinelAutomator:
                     for ring in alert_res.get("rings", []):
                         console.print(f"[bold #2bd97c]{ring}[/]")
 
+                    if alert_res.get("circuit_breaker_triggered"):
+                        time.sleep(3)
+                        continue
+
                     # 0. Si el usuario pausó el bot desde Telegram, permanecer en espera receptiva
                     if is_paused:
                         now_ts = time.time()

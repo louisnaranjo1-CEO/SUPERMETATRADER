@@ -320,6 +320,7 @@ DEFAULT_GUIDE_CONFIG: Dict[str, Any] = {
     "break_even_trigger_r": 1.45,          # BE puro de respaldo si volumen no es divisible (sin recorte oculto 0.65x)
     "enable_trailing_stop": True,          # Trailing estructural del runner 50%
     "commission_per_lot_rt_usd": 3.0,
+    "commission_charged_per_side": False,  # FTTrading-Server cobra 100% round-trip en ENTRY_IN ($0 en ENTRY_OUT)
     "paper": False,
     "broker": "mt5_for_traders",
     "order_execution_type": "MARKET",
@@ -2848,7 +2849,14 @@ class Agent05_TraderTimeMachine:
             split_idx = (n_replays // 2) if use_oos_split else 0
             sel_r_slice = r_multiples[:split_idx] if use_oos_split else r_multiples
             sel_f_slice = filled[:split_idx] if use_oos_split else filled
-            sel_p_green = float(np.mean(sel_r_slice[sel_f_slice] > 0) * 100.0) if np.any(sel_f_slice) else 0.0
+            sel_out_slice = outcome[:split_idx] if use_oos_split else outcome
+            sel_phit_slice = partial_hit[:split_idx] if use_oos_split else partial_hit
+            if np.any(sel_f_slice):
+                sel_p_green = float(np.mean(sel_r_slice[sel_f_slice] > 0) * 100.0)
+                sel_p_tp2 = float(np.mean(sel_out_slice[sel_f_slice] == 1) * 100.0)
+                sel_p_tp1 = float(np.mean(sel_phit_slice[sel_f_slice]) * 100.0) if (p_pct > 0.0 and tp1_r_v > 0.0) else sel_p_tp2
+            else:
+                sel_p_green = sel_p_tp2 = sel_p_tp1 = 0.0
             sel_avg_r = float(np.mean(sel_r_slice))
 
             eval_r = r_multiples[split_idx:]
@@ -2885,6 +2893,8 @@ class Agent05_TraderTimeMachine:
                 "p_green_pct": round(p_green_v, 1),
                 "selection_avg_r": round(sel_avg_r, 3),
                 "selection_p_green_pct": round(sel_p_green, 1),
+                "selection_p_target_pct": round(sel_p_tp2, 1),
+                "selection_p_tp1_pct": round(sel_p_tp1, 1),
                 "avg_r": round(float(np.mean(eval_r)), 3),
                 "cond_avg_r": round(cond_avg_r_v, 3),
                 "median_r": round(float(np.median(eval_r)), 3),
@@ -2894,9 +2904,9 @@ class Agent05_TraderTimeMachine:
             }
 
         tp_curve_full = [_simulate_for_r(r_cand) for r_cand in cand_rs]
-        # Seleccionar θ* estrictamente sobre la mitad In-Sample (`selection_avg_r`) y exigir margen >= +0.03R sobre base_r;
-        # el `avg_r` reportado a Agent07 proviene de la mitad Out-of-Sample independiente.
-        realistic = [row for row in tp_curve_full if max(row["p_tp1_pct"], row["p_target_pct"]) >= 12.0]
+        # Seleccionar θ* estrictamente sobre la mitad In-Sample (incluyendo piso realista >= 12% sobre IS)
+        # y exigir margen >= +0.03R sobre base_r; el `avg_r` reportado a Agent07 proviene 100% de la mitad OOS.
+        realistic = [row for row in tp_curve_full if max(row["selection_p_tp1_pct"], row["selection_p_target_pct"]) >= 12.0]
         pool = realistic if realistic else tp_curve_full
         best_row = max(pool, key=lambda x: (x["selection_avg_r"], x["selection_p_green_pct"]))
         base_row = next((row for row in pool if abs(float(row["r"]) - base_r) < 1e-6), None)
@@ -3245,18 +3255,20 @@ class Agent07_TraderRisk:
         balance: float,
         equity: float,
         persist: bool = True,
+        realized_today_pnl: float = 0.0,
     ) -> Dict[str, Any]:
-        """Sincroniza el corte diario exacto a las 00:00 Server Time (incluyendo equidad flotante)."""
+        """Sincroniza el corte diario exacto a las 00:00 Server Time (reconstruyendo apertura si se reinicia a mitad de día)."""
         srv_date = srv_now.date().isoformat()
         state = read_json_safe(SERVER_DAY_STATE_PATH, {}) if persist else {}
         if not isinstance(state, dict):
             state = {}
         if state.get("server_date") != srv_date:
+            day_open_bal = round(float(balance) - float(realized_today_pnl or 0.0), 2)
             state = {
                 "server_date": srv_date,
-                "day_open_balance": round(balance, 2),
-                "day_open_equity": round(equity, 2),
-                "day_reference_capital": round(max(balance, equity), 2),
+                "day_open_balance": day_open_bal,
+                "day_open_equity": round(max(day_open_bal, float(equity)), 2),
+                "day_reference_capital": round(max(day_open_bal, float(balance), float(equity)), 2),
                 "last_entry_server_ts": 0,
             }
             if persist:
@@ -4281,16 +4293,25 @@ class Agent09_TraderAlerts:
                         if hasattr(engine, "get_server_time")
                         else dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
                     )
-                    day_state_cb = Agent07_TraderRisk._sync_server_day_state(
-                        srv_now_cb, bal_cb, eq_cb, persist=(not is_synthetic_run)
-                    )
-                    day_ref_cb = float(day_state_cb.get("day_reference_capital") or max(bal_cb, eq_cb))
-                    eq_drop_00_cb = round(max(0.0, day_ref_cb - eq_cb), 2)
                     risk_ref_cb = max(1.0, round(min(bal_cb, eq_cb) * (PROP_FIRM_RISK_PCT_LOCK / 100.0), 2))
                     hist_cb = Agent07_TraderRisk._inspect_server_day_history(
                         srv_now_cb, "", risk_ref_cb, open_pids=current_tickets
                     )
+                    if hist_cb.get("history_unavailable"):
+                        print(
+                            f"[Agent09] ⚠️ Circuit-Breaker sin historial diario MT5 ({hist_cb.get('history_error') or 'None'}); "
+                            "evaluando protección sobre caída de equidad vs day_reference_capital."
+                        )
                     realized_today_cb = float(hist_cb.get("realized_today_pnl", 0.0))
+                    day_state_cb = Agent07_TraderRisk._sync_server_day_state(
+                        srv_now_cb,
+                        bal_cb,
+                        eq_cb,
+                        persist=(not is_synthetic_run),
+                        realized_today_pnl=(0.0 if hist_cb.get("history_unavailable") else realized_today_cb),
+                    )
+                    day_ref_cb = float(day_state_cb.get("day_reference_capital") or max(bal_cb, eq_cb))
+                    eq_drop_00_cb = round(max(0.0, day_ref_cb - eq_cb), 2)
                     floating_cb = round(eq_cb - bal_cb, 2)
                     daily_net_cb = round(realized_today_cb + floating_cb, 2)
                     effective_daily_loss_cb = round(max(eq_drop_00_cb, max(0.0, -daily_net_cb)), 2)

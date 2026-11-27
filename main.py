@@ -476,9 +476,9 @@ class TradingDeskTUI:
 
         if action and action.startswith("🚀"):
             broker_res = self.eleven_suite.agent_08_broker.run(
+                self.engine,
                 res["agent_06_budget"],
                 risk_doc,
-                self.engine,
                 auto_execute=True,
             )
             if broker_res.get("executed"):

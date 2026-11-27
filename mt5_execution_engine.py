@@ -1378,13 +1378,15 @@ class MT5ExecutionEngine:
         sym_low = str(symbol or "").lower()
         if "micro" in sym_low:
             return 0.0
+        c = cfg if cfg is not None else _load_cfg_safe()
         if in_comm > 0:
             vol_f = max(0.0, float(volume))
             scale = (min(vol_f, in_vol) / in_vol) if (in_vol > 0.0 and vol_f > 0.0) else 1.0
             eff_comm = in_comm * scale
-            return round(eff_comm * 2.0, 2) if ".0" in sym_low else round(eff_comm, 2)
-
-        c = cfg if cfg is not None else _load_cfg_safe()
+            # For Traders (FTTrading-Server) cobra el 100% round-trip en ENTRY_IN ($0 en ENTRY_OUT).
+            # Solo multiplicar x2 si el broker cobra por lado (`commission_charged_per_side=True`).
+            per_side = bool(c.get("commission_charged_per_side", ".0" in sym_low))
+            return round(eff_comm * 2.0, 2) if per_side else round(eff_comm, 2)
         if MT5ExecutionEngine.get_index_cluster(symbol):
             idx_comm = float(c.get("index_commission_per_lot_rt_usd", 0.0) or 0.0)
             return round(max(0.0, float(volume)) * max(0.0, idx_comm), 2)
@@ -2498,8 +2500,33 @@ class MT5ExecutionEngine:
                     except Exception:
                         pass
 
-            # ── ESTADO 1: RUNNER PROTEGIDO (TRAILING ESTRUCTURAL + EXHAUSTION LOCK) ───
+            # ── ESTADO 1: RUNNER PROTEGIDO (REINTENTO BE + TRAILING ESTRUCTURAL + EXHAUSTION LOCK) ───
             if (partial_done or already_protected) and (enable_trailing or partial_done) and init_risk_dist > 0:
+                # 1.0 Reintento idempotente de BE puro si tras el parcial del 50% el SL aún no alcanzó protección BE+
+                if partial_done and (not already_protected):
+                    min_breath_retry = max(min_stop_dist, pip_size * 2.0)
+                    ok_lvl_r, _ = self._validate_sltp_levels(is_buy, current, sl, tp, pure_be_sl, tp, specs)
+                    valid_be_retry = ok_lvl_r and (
+                        (is_buy and pure_be_sl <= current - min_breath_retry and (sl <= 0 or pure_be_sl > sl))
+                        or (not is_buy and pure_be_sl >= current + min_breath_retry and (sl <= 0 or pure_be_sl < sl))
+                    )
+                    if valid_be_retry:
+                        mod_be = self.modify_position_sltp(ticket, sym, pure_be_sl, tp)
+                        mod_be.update({
+                            "action": "RUNNER_BE_RETRY_PROTECTED",
+                            "symbol": sym,
+                            "case_id": case_id,
+                            "r_multiple": r_mult,
+                            "covered_fees_usd": total_fee_usd,
+                            "buffer_pips": pure_buf_pips,
+                        })
+                        actions_taken.append(mod_be)
+                        if mod_be.get("ok"):
+                            sl = float(mod_be.get("new_sl", pure_be_sl))
+                            already_protected = True
+                        else:
+                            continue
+
                 df_m15_r = df_m15_cached
                 atr15_r = atr15_cached if (atr15_cached is not None and atr15_cached > 0.0) else (pip_size * 8.0)
                 if df_m15_r is None:
