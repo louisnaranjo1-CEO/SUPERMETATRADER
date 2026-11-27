@@ -88,7 +88,7 @@ PROVIDER_CONFIGS: Dict[str, Dict[str, Any]] = {
     "openrouter": {
         "display_name": "OpenRouter",
         "env_key": "OPENROUTER_API_KEY",
-        "default_model": "deepseek/deepseek-v4.1-flash-1017",
+        "default_model": "deepseek/deepseek-v4.1",
         "models": [
             "deepseek/deepseek-v4.1-flash-1017",
             "deepseek/deepseek-v4.1",
