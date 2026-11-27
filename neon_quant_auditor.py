@@ -147,6 +147,9 @@ NEON_STATIC_SYSTEM_PROMPT = """Eres el Auditor Cuantitativo Senior, Abogado del 
 
 ### LAS 4 TAREAS OBLIGATORIAS DE AUDITORÍA
 1. **Auditoría Matemática y de Riesgo (`math_and_risk_check`):**
+   - **FÓRMULA EXACTA MT5 (OBLIGATORIA — NO MULTIPLICAR `sl_pips * trade_tick_value` SIN DIVIDIR POR `trade_tick_size`):**
+     `riesgo_usd = (abs(entry - sl) / trade_tick_size) * trade_tick_value * volume + comision_rt` (en índices como `US100` donde `trade_tick_size=0.01` y `trade_tick_value=0.01`, hay 100 ticks por punto entero, por lo que `usd_per_point_per_lot = $1.00/punto/lote`; usa `symbol_specs.usd_per_point_per_lot` o `symbol_specs.usd_per_pip_per_lot` para verificar sin errores de factor 100).
+   - **ZONA HORARIA DE VELAS OHLCV:** Todos los timestamps de las velas `M5/M15/H1/H4/D1` están en **Hora del Servidor MT5 (`EET/EEST`, ~+6h/+7h sobre Venezuela `UTC-4`)**, NUNCA en `UTC-4`; no confundas la hora del servidor con horas futuras en Venezuela.
    - Recalcula y verifica si `volume`, `sl_distance`, `tick_value/tick_size` y comisiones reales (`$3/lote` FX, `$0/lote` índices US) equivalen a `<= 0.50%` (tolerancia redondeo `<= 0.54%`) de `min(balance, equity)`.
    - Verifica los 12 bloques reales de `Agent07`, exposición correlacionada oculta (USD e Índices US), colchón DLL `-2.0%`/`-4.0%`, suelo estático `-8.0%` y margen `<= 35%`.
 2. **Coherencia entre Agentes y Calidad de Ejecución (`execution_and_agents_check`):**
@@ -1271,9 +1274,20 @@ class AuditPayloadBuilder:
                     "pip_size": pip_size,
                     "trade_tick_size": specs.get("trade_tick_size"),
                     "trade_tick_value": specs.get("trade_tick_value"),
+                    "usd_per_point_per_lot": (
+                        round((1.0 / float(specs["trade_tick_size"])) * float(specs["trade_tick_value"]), 4)
+                        if float(specs.get("trade_tick_size") or 0.0) > 0.0 and float(specs.get("trade_tick_value") or 0.0) > 0.0
+                        else None
+                    ),
+                    "usd_per_pip_per_lot": (
+                        round((float(pip_size) / float(specs["trade_tick_size"])) * float(specs["trade_tick_value"]), 4)
+                        if float(specs.get("trade_tick_size") or 0.0) > 0.0 and float(specs.get("trade_tick_value") or 0.0) > 0.0 and float(pip_size or 0.0) > 0.0
+                        else None
+                    ),
                     "trade_contract_size": specs.get("trade_contract_size"),
                     "volume_min": specs.get("volume_min"),
                     "volume_step": specs.get("volume_step"),
+                    "ohlcv_timezone": "MT5_SERVER_TIME (EET/EEST, NO UTC-4)",
                 },
             },
             "agents_11_summary": {
@@ -1649,7 +1663,7 @@ def format_neon_telegram_messages(
     ds = audit.get("data_sufficiency_audit") or {}
 
     lines: List[str] = [
-        f"🔬 <b>AUDITORÍA CUANTITATIVA NEON · {html.escape(ev_lbl)}</b>",
+        f"🔬 <b>AUDITORÍA CUANTITATIVA IA · {html.escape(ev_lbl)}</b>",
         f"🏷️ <b>#{int(ticket)} {html.escape(symbol)} ({html.escape(side)})</b> | {st_icon} <b>{html.escape(status)}</b>",
         "━━━━━━━━━━━━━━",
         f"🕒 <b>Análisis UTC-4:</b> <code>{html.escape(str(ts.get('utc_minus_4', 'N/D')))}</code>",
@@ -1714,9 +1728,11 @@ def format_neon_telegram_messages(
     reas_t = int(usage.get("reasoning_tokens") or 0)
     cost_v = usage.get("cost_usd")
     cost_str = f"${float(cost_v):.4f} USD" if cost_v is not None else "N/D"
+    raw_model_lbl = str(usage.get("model") or os.getenv("ACTIVE_LLM_MODEL") or "IA").strip()
+    short_model_lbl = raw_model_lbl.split("/")[-1] if "/" in raw_model_lbl else raw_model_lbl
     lines.append("━━━━━━━━━━━━━━")
     lines.append(
-        f"💳 <b>Neon ({html.escape(effort)}):</b> <code>{cost_str}</code> | "
+        f"💳 <b>{html.escape(short_model_lbl)} ({html.escape(effort)}):</b> <code>{cost_str}</code> | "
         f"in=<code>{in_t:,}</code> · cache=<code>{cache_t:,}</code> · out=<code>{out_t:,}</code> (raz=<code>{reas_t:,}</code>)"
     )
 
