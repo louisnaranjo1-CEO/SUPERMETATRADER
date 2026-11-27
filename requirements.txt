@@ -1,0 +1,22 @@
+# Core Trading & Quantitative Analysis
+MetaTrader5>=5.0.5488
+pandas>=2.1.0
+numpy>=1.24.0
+scipy>=1.11.0
+
+# AI & Multi-Provider LLM SDKs
+google-genai>=1.0.0
+google-generativeai>=0.8.0
+openai>=1.50.0
+anthropic>=0.40.0
+groq>=0.15.0
+
+# Terminal UI (TUI), Configuration & Validation
+rich>=14.0.0
+questionary>=2.1.0
+python-dotenv>=1.0.0
+pydantic>=2.4.2
+pyyaml>=6.0.0
+requests>=2.32.0
+matplotlib>=3.9.0
+

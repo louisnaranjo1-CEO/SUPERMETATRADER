@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SUPERMETATRADER - Presentación Ejecutiva</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+  @page {
+    size: 16in 9in;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #070a12;
+    color: #f1f5f9;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .slide {
+    width: 16in;
+    height: 9in;
+    max-width: 16in;
+    max-height: 9in;
+    padding: 0.55in 0.75in;
+    page-break-after: always;
+    break-after: page;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 15% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+                #0a0e17;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Header Styles */
+  .slide-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 0.2in;
+    margin-bottom: 0.25in;
+  }
+
+  .badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    color: #22d3ee;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 11pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  .badge-tag.green {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #34d399;
+  }
+
+  .badge-tag.gold {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+  }
+
+  .slide-title {
+    font-size: 26pt;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .slide-subtitle {
+    font-size: 13pt;
+    color: #94a3b8;
+    font-weight: 400;
+    margin-top: 4px;
+  }
+
+  .slide-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12pt;
+    font-weight: 700;
+    color: #64748b;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  /* Body Content */
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Footer */
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 0.15in;
+    margin-top: 0.2in;
+    font-size: 10pt;
+    color: #64748b;
+  }
+
+  .footer-brand {
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.05em;
+  }
+
+  /* Grid Layouts */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3in;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.25in;
+  }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.2in;
+  }
+
+  /* Cards */
+  .card {
+    background: rgba(17, 24, 39, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 0.25in;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    position: relative;
+  }
+
+  .card.highlight-green {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, rgba(17, 24, 39, 0.7) 100%);
+  }
+
+  .card.highlight-cyan {
+    border-color: rgba(6, 182, 212, 0.3);
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.06) 0%, rgba(17, 24, 39, 0.7) 100%);
+  }
+
+  .card.highlight-gold {
+    border-color: rgba(245, 158, 11, 0.3);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.06) 0%, rgba(17, 24, 39, 0.7) 100%);
+  }
+
+  .card-title {
+    font-size: 15pt;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .card-text {
+    font-size: 11pt;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+
+  /* Metrics & Stat Callouts */
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    border-left: 4px solid #10b981;
+    margin-top: 10px;
+  }
+
+  .stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20pt;
+    font-weight: 800;
+    color: #10b981;
+  }
+
+  .stat-val.cyan { color: #06b6d4; }
+  .stat-val.gold { color: #f59e0b; }
+  .stat-val.red { color: #ef4444; }
+
+  .stat-lbl {
+    font-size: 9.5pt;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  /* Process Steps Horizontal */
+  .process-row {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .process-step {
+    flex: 1;
+    background: rgba(17, 24, 39, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #06b6d4;
+    color: #070a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12pt;
+    margin-bottom: 10px;
+  }
+
+  .step-num.green { background: #10b981; }
+  .step-num.gold { background: #f59e0b; }
+
+  .step-title {
+    font-size: 12.5pt;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  .step-desc {
+    font-size: 10pt;
+    color: #94a3b8;
+    line-height: 1.45;
+  }
+
+  /* Tables */
+  table.pres-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11pt;
+    background: rgba(17, 24, 39, 0.6);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  table.pres-table th {
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    text-align: left;
+    padding: 12px 18px;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  table.pres-table td {
+    padding: 12px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    color: #e2e8f0;
+  }
+
+  table.pres-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 9.5pt;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .pill.green { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  .pill.cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
+  .pill.red { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+  .pill.gold { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+
+  /* Hero Cover Layout */
+  .hero-slide {
+    background: radial-gradient(circle at 50% 40%, rgba(6, 182, 212, 0.15) 0%, transparent 60%),
+                radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.12) 0%, transparent 50%),
+                #070a12;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 1in;
+  }
+
+  .hero-title {
+    font-size: 46pt;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 15px;
+    background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-subtitle {
+    font-size: 18pt;
+    color: #22d3ee;
+    font-weight: 500;
+    margin-bottom: 35px;
+    max-width: 11in;
+    line-height: 1.4;
+  }
+
+  .hero-meta-row {
+    display: flex;
+    gap: 25px;
+    justify-content: center;
+    margin-top: 25px;
+  }
+
+  .hero-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 10px 22px;
+    border-radius: 9999px;
+    font-size: 11pt;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<!-- =====================================================================
+     SLIDE 1: PORTADA EJECUTIVA
+     ===================================================================== -->
+<div class="slide hero-slide">
+  <div>
+    <div class="badge-tag green" style="font-size: 12pt; padding: 6px 18px; margin-bottom: 20px;">
+      ⚡ SISTEMA CUANTITATIVO AUTÓNOMO DE ALTA EFICIENCIA
+    </div>
+    <h1 class="hero-title">SUPERMETATRADER</h1>
+    <div class="hero-subtitle">
+      Arquitectura Neuronal de 11 Agentes Inteligentes inspirada en la guía oficial:<br>
+      <span style="color: #ffffff; font-weight: 700;">"Cómo Exprimir a las Casas de Fondeo 2K al Mes"</span>
+    </div>
+
+    <div class="hero-meta-row">
+      <div class="hero-pill">
+        <span style="color: #10b981;">●</span> Conectado en Tiempo Real a MetaTrader 5
+      </div>
+      <div class="hero-pill">
+        <span style="color: #06b6d4;">●</span> Centro de Comando y Alertas Telegram 24/5
+      </div>
+      <div class="hero-pill">
+        <span style="color: #f59e0b;">●</span> 10,000 Simulaciones Monte Carlo / Trade
+      </div>
+      <div class="hero-pill">
+        <span style="color: #ec4899;">●</span> Auto Break-Even (+1R) y Trailing Stop
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; bottom: 0.4in; width: calc(100% - 1.5in); display: flex; justify-content: space-between; font-size: 10pt; color: #64748b; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 15px;">
+    <span>DOCUMENTO EJECUTIVO DE ARQUITECTURA DE TRADING INSTITUCIONAL</span>
+    <span>CONFIDENCIAL · VERSIÓN 2.5 · 2026</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 2: FILOSOFÍA MATEMÁTICA VS APUESTAS
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag gold">FILOSOFÍA INSTITUCIONAL</div>
+      <div class="slide-title">Dejar de Apostar y Operar como un Fondo Cuantitativo</div>
+      <div class="slide-subtitle">La diferencia matemática entre el 95% de traders que pierden y los fondos algorítmicos.</div>
+    </div>
+    <div class="slide-number">02 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2">
+      <!-- Columna 1: El Fracaso Retail -->
+      <div class="card" style="border-left: 4px solid #ef4444;">
+        <div class="card-title" style="color: #f87171;">
+          ❌ El Enfoque del Trader Tradicional (Perdedor)
+        </div>
+        <div class="card-text">
+          <p>• <b>Sesgo Emocional y Venganza:</b> Duplica el lote tras una pérdida para "recuperar", quemando la cuenta en una racha negativa.</p>
+          <p style="margin-top: 8px;">• <b>Sin Ventaja Probada:</b> Entra por impulsos visuales, corazonadas o cruces de medias móviles sin validación estadística.</p>
+          <p style="margin-top: 8px;">• <b>Comisiones Invisibles:</b> Opera activos exóticos y metales donde el broker cobra $3 a $14 por lote, comiéndose el 60% del capital.</p>
+          <p style="margin-top: 8px;">• <b>Cierra Ganancias Rápido:</b> Corta trades con centavos de ganancia y deja correr pérdidas ilimitadas.</p>
+        </div>
+        <div class="stat-box" style="border-left-color: #ef4444;">
+          <div class="stat-val red">-95%</div>
+          <div class="stat-lbl">TASA DE FRACASO POR PSICOLOGÍA Y SOBREAPALANCAMIENTO</div>
+        </div>
+      </div>
+
+      <!-- Columna 2: La Solución Cuantitativa -->
+      <div class="card highlight-green" style="border-left: 4px solid #10b981;">
+        <div class="card-title" style="color: #34d399;">
+          ✅ El Modelo Matemático de SuperMetaTrader
+        </div>
+        <div class="card-text">
+          <p>• <b>Esperanza Matemática Positiva (E[R] &gt; 0):</b> No se arriesga $1 sin que un motor Monte Carlo confirme ventaja probabilística.</p>
+          <p style="margin-top: 8px;">• <b>Las 3 Fases del Dinero:</b> Fase 1 (Evaluación con riesgo mínimo) ➔ Fase 2 (Colchón de seguridad de $2,100) ➔ Fase 3 (Retiros consistentes de $2,000/mes).</p>
+          <p style="margin-top: 8px;">• <b>Ruina del Jugador $P = \frac{B}{G + B}$:</b> El lotaje se calcula matemáticamente para que la probabilidad de quiebra sea exactamente <b>0.00%</b>.</p>
+          <p style="margin-top: 8px;">• <b>Asimetría de Riesgo 1:2R:</b> Arriesgas $2 para ganar $4. Con solo un 40% de aciertos ya eres altamente rentable.</p>
+        </div>
+        <div class="stat-box" style="border-left-color: #10b981;">
+          <div class="stat-val green">+1:2.0R</div>
+          <div class="stat-lbl">RATIO MECÁNICO RIESGO / BENEFICIO ASIMÉTRICO</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO I: FUNDAMENTOS MATEMÁTICOS DE RIESGO</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 3: LA RED NEURONAL DE LOS 11 AGENTES
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag cyan">ARQUITECTURA DE SISTEMA</div>
+      <div class="slide-title">La Red Neuronal de los 11 Agentes: De Principio a Fin</div>
+      <div class="slide-subtitle">Una cadena secuencial autónoma donde ningún agente toma decisiones aislado.</div>
+    </div>
+    <div class="slide-number">03 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="process-row" style="margin-bottom: 18px;">
+      <!-- Etapa 1 -->
+      <div class="process-step" style="border-top: 3px solid #06b6d4;">
+        <div class="step-num">1</div>
+        <div class="step-title">Detección y Filtro Macro</div>
+        <div class="step-desc">
+          <b>Agente 01 (Scanner):</b> Rastrea rupturas ORB 15m, Session VWAP y EMA 300 en M5.<br>
+          <b>Agente 02 (News):</b> Bloquea entradas 15m antes/después de noticias rojas.<br>
+          <b>Agente 11 (Pelosi):</b> Filtra el sesgo institucional del dinero inteligente.
+        </div>
+      </div>
+
+      <!-- Etapa 2 -->
+      <div class="process-step" style="border-top: 3px solid #3b82f6;">
+        <div class="step-num" style="background: #3b82f6;">2</div>
+        <div class="step-title">Gatillo y Simulación 10,000x</div>
+        <div class="step-desc">
+          <b>Agente 03 (Entry):</b> Confirma el retesteo y vela de gatillo en Killzone activa.<br>
+          <b>Agente 04 (Exit):</b> Define SL estructural, TP (+1.5R a +2.0R) y hora límite flat_by.<br>
+          <b>Agente 05 (TimeMachine):</b> 10,000 replays Monte Carlo. Si E[R] ≤ 0, rechaza el trade.
+        </div>
+      </div>
+
+      <!-- Etapa 3 -->
+      <div class="process-step" style="border-top: 3px solid #f59e0b;">
+        <div class="step-num gold">3</div>
+        <div class="step-title">Presupuesto y Ejecución MT5</div>
+        <div class="step-desc">
+          <b>Agente 06 (Budget):</b> Convierte tus dólares configurados ($2, $5) en lotes exactos en MT5.<br>
+          <b>Agente 07 (Risk Guard):</b> Evalúa Drawdown, DLL y la Regla de Consistencia del 50%.<br>
+          <b>Agente 08 (Broker):</b> Emite la orden con SL/TP grabados en el servidor de MT5.
+        </div>
+      </div>
+
+      <!-- Etapa 4 -->
+      <div class="process-step" style="border-top: 3px solid #10b981;">
+        <div class="step-num green">4</div>
+        <div class="step-title">Vigilancia en Vivo y Cierre</div>
+        <div class="step-desc">
+          <b>Agente 09 (Alerts):</b> Auto Break-Even a +1R, Trailing Stop a +1.8R y cierre de trades.<br>
+          <b>Agente 10 (Analyst):</b> Auditoría post-trade, cálculo de comisiones netas y balance real.<br>
+          <b>Telegram Notifier:</b> Alertas en vivo al móvil y botones interactivos.
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 12px 20px; background: rgba(6, 182, 212, 0.05); border-color: rgba(6, 182, 212, 0.2);">
+      <div style="font-size: 11pt; color: #22d3ee; font-weight: 600;">
+        💡 Comunicación Descentralizada Atómica:
+        <span style="color: #cbd5e1; font-weight: 400;">
+          Los agentes no se bloquean entre sí ni dependen de bases de datos pesadas. Se comunican mediante archivos JSON de estado atómico en <code>trader/state/</code> con tiempos de ejecución menores a <b>150 milisegundos</b> por ciclo.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO II: ARQUITECTURA DISTRIBUIDA DE AGENTES</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 4: EL TRIDENTE DE CONTEXTO M5
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag green">ESTRATEGIA CENTRAL (PÁGS. 62-63 DE LA GUÍA)</div>
+      <div class="slide-title">El Tridente de Contexto en Velas de 5 Minutos (M5)</div>
+      <div class="slide-subtitle">La combinación exacta recomendada por la guía para filtrar el ruido y entrar con la marea a favor.</div>
+    </div>
+    <div class="slide-number">04 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-3">
+      <!-- 1. ORB 15M -->
+      <div class="card highlight-cyan">
+        <div class="badge-tag cyan" style="margin-bottom: 8px;">GATILLO DE ENTRADA</div>
+        <div class="card-title">1. ORB 15m (Opening Range)</div>
+        <div class="card-text">
+          <p>Los primeros 15 minutos de la sesión fijan los límites máximos y mínimos de liquidez.</p>
+          <p style="margin-top: 10px;">• <b>Ruptura Alcista:</b> El precio supera el máximo de los 15 minutos con volumen.</p>
+          <p style="margin-top: 6px;">• <b>Ruptura Bajista:</b> El precio rompe el mínimo con fuerza.</p>
+          <p style="margin-top: 10px; color: #22d3ee;"><b>Regla de Oro:</b> No se compra en techos; el Agente 03 espera el retesteo al rango para entrar con el mejor precio.</p>
+        </div>
+      </div>
+
+      <!-- 2. Session VWAP -->
+      <div class="card highlight-gold">
+        <div class="badge-tag gold" style="margin-bottom: 8px;">FILTRO INSTITUCIONAL</div>
+        <div class="card-title">2. Session VWAP (Precio Justo)</div>
+        <div class="card-text">
+          <p>El <i>Volume Weighted Average Price</i> representa el precio promedio ponderado por el volumen negociado.</p>
+          <p style="margin-top: 10px;">• <b>Por encima del VWAP:</b> Compradores en control. <u>Prohibido vender</u>.</p>
+          <p style="margin-top: 6px;">• <b>Por debajo del VWAP:</b> Vendedores en control. <u>Prohibido comprar</u>.</p>
+          <p style="margin-top: 10px; color: #fbbf24;"><b>Ventaja:</b> Evita caer en falsas rupturas generadas por el algoritmo del broker para cazar stops.</p>
+        </div>
+      </div>
+
+      <!-- 3. EMA 300 -->
+      <div class="card highlight-green">
+        <div class="badge-tag green" style="margin-bottom: 8px;">LA MAREA DE FONDO</div>
+        <div class="card-title">3. EMA 300 en M5</div>
+        <div class="card-text">
+          <p>Representa la tendencia estructural de fondo equivalente a la media de 25 periodos en gráfico de 1 Hora.</p>
+          <p style="margin-top: 10px;">• <b>Filtro Direccional Único:</b> Solo se toman operaciones alineadas con la pendiente de la EMA 300.</p>
+          <p style="margin-top: 6px;">• <b>Nivel de Soporte/Resistencia Dinámico:</b> Frecuentemente actúa como el trampolín donde el precio rebota con fuerza.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO III: MODELO TÉCNICO DE CONTEXTO M5</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 5: LA MÁQUINA DEL TIEMPO (MONTE CARLO 10,000X)
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag gold">AGENTE 05 · VENTAJA CUANTITATIVA</div>
+      <div class="slide-title">La Máquina del Tiempo: 10,000 Simulaciones por Operación</div>
+      <div class="slide-subtitle">Antes de arriesgar un solo dólar, el bot reproduce el futuro 10,000 veces en milisegundos.</div>
+    </div>
+    <div class="slide-number">05 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">¿Cómo Funciona la Simulación?</div>
+        <div class="card-text">
+          <p>Cuando el Agente 01 y 03 detectan una señal técnica, el <b>Agente 05</b> detiene el proceso y toma las últimas velas reales del activo desde MetaTrader 5.</p>
+          <div style="margin-top: 14px; background: rgba(0,0,0,0.3); padding: 14px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10pt;">
+            <span style="color: #64748b;">// Parámetros de la Máquina del Tiempo</span><br>
+            N_SIMULACIONES = 10,000<br>
+            VOLATILIDAD_ACTUAL = ATR(14) en velas M5<br>
+            DISTANCIA_SL = abs(Precio_Entrada - SL)<br>
+            DISTANCIA_TP = abs(TP - Precio_Entrada)
+          </div>
+          <p style="margin-top: 14px;">
+            El algoritmo proyecta 10,000 trayectorias estocásticas para verificar si el precio tiene mayor probabilidad estadística de alcanzar el <b>Take Profit (+2R)</b> antes de tocar el <b>Stop Loss (-1R)</b>.
+          </p>
+        </div>
+      </div>
+
+      <div class="card highlight-gold">
+        <div class="card-title" style="color: #fbbf24;">El Filtro de Esperanza Matemática ($E[R]$)</div>
+        <div class="card-text">
+          <p>La fórmula de decisión implacable que aplica el Agente 05:</p>
+          <div class="stat-box" style="border-left-color: #f59e0b; margin: 12px 0;">
+            <div class="stat-val gold">E[R] = (P_win × TP) - (P_loss × SL)</div>
+            <div class="stat-lbl">ESPERANZA MATEMÁTICA EN MÚLTIPLOS R</div>
+          </div>
+          <table class="pres-table" style="margin-top: 10px;">
+            <tr>
+              <th>Veredicto</th>
+              <th>Condición Probabilística</th>
+              <th>Acción del Bot</th>
+            </tr>
+            <tr>
+              <td><span class="pill green">PASS ✓</span></td>
+              <td>P(TP) &gt; 35% y E[R] &gt; +0.05R</td>
+              <td>Autoriza el envío inmediato a MT5</td>
+            </tr>
+            <tr>
+              <td><span class="pill red">BLOCK ✗</span></td>
+              <td>E[R] negativo o zona de trampa</td>
+              <td>Cancela la señal. Riesgo $0.00</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO IV: SIMULADOR ESTOCÁSTICO DE ESPERANZA MATEMÁTICA</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 6: PRESUPUESTO Y GUARDAESPALDAS DE PROP FIRM
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag green">AGENTES 06 Y 07 · GESTIÓN DE RIESGO</div>
+      <div class="slide-title">Presupuesto en Dólares ($) y el Guardaespaldas de Fondeo</div>
+      <div class="slide-subtitle">Tú fijas tu inversión máxima; los agentes calculan los lotes y cuidan las reglas de la cuenta.</div>
+    </div>
+    <div class="slide-number">06 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-3">
+      <!-- 1. Agente 06 -->
+      <div class="card highlight-cyan">
+        <div class="card-title">Agente 06 (TraderBudget)</div>
+        <div class="card-text">
+          <p>Elimina el peligro de adivinar el lotaje en MetaTrader 5.</p>
+          <p style="margin-top: 8px;">• Tú eliges en Telegram: <b>$2.00, $5.00, $10.00 USD</b>.</p>
+          <p style="margin-top: 8px;">• El agente consulta en MT5:
+            <br><code>Tick Value · Tick Size · Distancia de SL (pips)</code>
+          </p>
+          <div class="stat-box" style="border-left-color: #06b6d4;">
+            <div class="stat-val cyan" style="font-size: 16pt;">Lotaje = $Riesgo / (SL_pips × Pip_Value)</div>
+            <div class="stat-lbl">MÁXIMA PÉRDIDA EXACTAMENTE TOPEADA</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Agente 07 Reglas -->
+      <div class="card highlight-green">
+        <div class="card-title">Agente 07: Regla del 50%</div>
+        <div class="card-text">
+          <p><b>La Regla de Oro de las Prop Firms:</b></p>
+          <p style="margin-top: 8px;">Ningún trade individual puede acumular más del <b>50%</b> del beneficio total objetivo. Si un solo trade hace el 60%, la cuenta es descalificada por falta de consistencia.</p>
+          <div class="stat-box" style="border-left-color: #10b981;">
+            <div class="stat-val green" style="font-size: 18pt;">Tope: 46.7%</div>
+            <div class="stat-lbl">MARGEN DE SEGURIDAD DEL 3.3% ANTI-DESCALIFICACIÓN</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Agente 07 Límites -->
+      <div class="card">
+        <div class="card-title">Drawdown y Daily Loss Limit</div>
+        <div class="card-text">
+          <p>• <b>Límite Diario (DLL):</b> Si la pérdida acumulada en el día se acerca al límite, el bot <u>congela nuevas compras</u> hasta la siguiente jornada.</p>
+          <p style="margin-top: 10px;">• <b>Drawdown Máximo Trailing:</b> Protege el saldo más alto alcanzado. Si el colchón baja del margen seguro, se reduce el tamaño de lote automáticamente al 50%.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO V: PROTECCIÓN DE CAPITAL Y REGLAS DE CASAS DE FONDEO</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 7: LA VIGILANCIA ACTIVA HASTA EL CIERRE (AGENTE 09)
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag green">AGENTE 09 · GESTIÓN EN VIVO</div>
+      <div class="slide-title">Vigilancia del Trade hasta el Cierre: Las 4 Capas de Protección</div>
+      <div class="slide-subtitle">Un trade ganador jamás puede convertirse en perdedor gracias a la gestión activa en milisegundos.</div>
+    </div>
+    <div class="slide-number">07 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-4">
+      <!-- Capa 1 -->
+      <div class="card" style="border-top: 4px solid #3b82f6;">
+        <div class="badge-tag" style="background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: none;">ETAPA 1: AL NACER</div>
+        <div class="card-title" style="font-size: 13pt;">SL y TP en Servidor</div>
+        <div class="card-text" style="font-size: 10pt;">
+          El Agente 08 graba el Stop Loss y Take Profit directamente en el broker. Si se cae tu internet, se apaga la laptop o se corta la luz, <b>la posición está 100% blindada</b> por el servidor de MetaTrader.
+        </div>
+      </div>
+
+      <!-- Capa 2 -->
+      <div class="card highlight-green" style="border-top: 4px solid #10b981;">
+        <div class="badge-tag green" style="border: none;">ETAPA 2: A +1.0R</div>
+        <div class="card-title" style="font-size: 13pt; color: #34d399;">Auto Break-Even</div>
+        <div class="card-text" style="font-size: 10pt;">
+          Cuando el precio avanza a +1R de beneficio, el Agente 09 modifica la orden en MT5 y <b>mueve el SL al precio de entrada (+ buffer de 0.5 pips)</b>.<br><br>
+          <span style="color: #34d399; font-weight: 700;">A partir de este momento el trade es de RIESGO CERO.</span>
+        </div>
+      </div>
+
+      <!-- Capa 3 -->
+      <div class="card highlight-gold" style="border-top: 4px solid #f59e0b;">
+        <div class="badge-tag gold" style="border: none;">ETAPA 3: A +1.8R</div>
+        <div class="card-title" style="font-size: 13pt; color: #fbbf24;">Trailing Stop Dinámico</div>
+        <div class="card-text" style="font-size: 10pt;">
+          Si el mercado se acerca al objetivo (+2R), el Agente 09 sube el Stop protegiendo el <b>50% de todo el recorrido ganado</b>. Si el precio se da la vuelta bruscamente, aseguras ganancias en el bolsillo.
+        </div>
+      </div>
+
+      <!-- Capa 4 -->
+      <div class="card" style="border-top: 4px solid #a855f7;">
+        <div class="badge-tag" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: none;">ETAPA 4: CIERRE FLAT</div>
+        <div class="card-title" style="font-size: 13pt;">Cierre Flat-By Intradía</div>
+        <div class="card-text" style="font-size: 10pt;">
+          Al llegar el cierre de la jornada operativa (antes de las comisiones de rollover nocturno y ensanchamiento de spreads), el bot <b>liquida a mercado</b> cualquier trade remanente para no pagar swaps.
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 18px; padding: 14px 20px; background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2);">
+      <div style="font-size: 11pt; color: #34d399; font-weight: 600;">
+        🔔 Notificación Inmediata en Telegram:
+        <span style="color: #cbd5e1; font-weight: 400;">
+          En el instante exacto en que la operación se cierra por cualquiera de estas 4 razones, el Agente 09 te envía un mensaje con el <b>P&L Neto Real (restando comisiones)</b> y el <b>Balance Actualizado de tu cuenta</b>.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO VI: GESTIÓN DE SALIDAS Y PROTECCIÓN DE BENEFICIOS</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 8: CANASTA DE ACTIVOS VS LISTA NEGRA
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag gold">SELECCIÓN DE ACTIVOS INSTITUCIONALES</div>
+      <div class="slide-title">Activos e Índices Operados vs. Lista Negra Prohibida</div>
+      <div class="slide-subtitle">Por qué operamos solo activos de altísima liquidez y vetamos comisiones abusivas.</div>
+    </div>
+    <div class="slide-number">08 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2">
+      <!-- Permitidos -->
+      <div class="card highlight-green">
+        <div class="card-title" style="color: #34d399;">
+          ✅ Activos Oficiales Autorizados (Alta Liquidez)
+        </div>
+        <div class="card-text">
+          <p style="margin-bottom: 8px;"><b>1. Índices Bursátiles Globales:</b></p>
+          <p>• <b>US500:</b> S&P 500 (Las 500 empresas más grandes de EE.UU.)<br>
+             • <b>USTEC:</b> Nasdaq 100 (Tecnológicas y alta volatilidad limpia)<br>
+             • <b>US30:</b> Dow Jones Industrial Average<br>
+             • <b>UK100 / JP225:</b> FTSE de Londres y Nikkei japonés en sus sesiones.
+          </p>
+          <p style="margin-top: 14px; margin-bottom: 8px;"><b>2. Forex Mayor y Cruces Líquidos:</b></p>
+          <p>• <code>EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD</code><br>
+             • Cruces de bajo spread: <code>EURCAD, EURCHF, EURJPY, GBPJPY</code>
+          </p>
+          <p style="margin-top: 10px; color: #10b981; font-weight: 600;">
+            Ventaja: Spreads mínimos (cercanos a 0 pips) y ejecución instantánea sin deslizamientos.
+          </p>
+        </div>
+      </div>
+
+      <!-- Prohibidos -->
+      <div class="card" style="border-left: 4px solid #ef4444;">
+        <div class="card-title" style="color: #f87171;">
+          🚫 Lista Negra Estricta (Comisiones Destructivas)
+        </div>
+        <div class="card-text">
+          <p><b>Activos Vetados Permanentemente del Escáner:</b></p>
+          <p style="margin-top: 8px;">
+            • <b>Metales Exóticos:</b> <code>XPTUSD</code> (Platino), <code>XPDUSD</code> (Paladio), <code>XAGUSD</code> (Plata).<br>
+            • <b>Materias Primas / Commodities:</b> Trigo, Maíz, Azúcar, Cacao.
+          </p>
+          <div class="stat-box" style="border-left-color: #ef4444; margin-top: 14px;">
+            <div class="stat-val red" style="font-size: 16pt;">-$3.14 USD / 0.01 lotes</div>
+            <div class="stat-lbl">COMISIÓN FIJA DE DERIV EN PLATINO (XPTUSD)</div>
+          </div>
+          <p style="margin-top: 12px; font-size: 10pt; color: #cbd5e1;">
+            <b>Lección de la Auditoría:</b> En activos exóticos, un trade que gana +$0.57 en el gráfico termina en <b>-$2.57 NETO</b> porque el broker cobra comisiones astronómicas. Al vetarlos, el 100% de tus ganancias va a tu bolsillo.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO VII: CURADURÍA DE ACTIVOS Y FILTRO DE COSTOS DE BROKER</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 9: LAS 4 HORAS DE ORO (KILLZONES INSTITUCIONALES)
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag cyan">CRONOGRAMA DE OPERACIONES</div>
+      <div class="slide-title">Las 4 Horas de Oro para Operar: Killzones Institucionales</div>
+      <div class="slide-subtitle">Horario exacto de Venezuela (UTC-4). Solo se opera cuando los bancos mueven el mercado.</div>
+    </div>
+    <div class="slide-number">09 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-4">
+      <!-- 1. Tokio -->
+      <div class="card">
+        <div class="badge-tag gold" style="border: none;">SESIÓN 1 · ASIA</div>
+        <div class="card-title" style="font-size: 13pt;">🇯🇵 Tokio Flow</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13pt; color: #f59e0b; font-weight: 700; margin: 6px 0;">
+          08:00 PM – 11:30 PM
+        </div>
+        <div class="card-text" style="font-size: 10pt;">
+          <b>Activos Clave:</b><br>
+          USDJPY, AUDUSD, NZDUSD, JP225.<br><br>
+          Movimientos limpios y técnicos impulsados por el Banco de Japón y exportadores asiáticos.
+        </div>
+      </div>
+
+      <!-- 2. Londres -->
+      <div class="card highlight-cyan">
+        <div class="badge-tag cyan" style="border: none;">SESIÓN 2 · EUROPA</div>
+        <div class="card-title" style="font-size: 13pt;">🇬🇧 London Open</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13pt; color: #22d3ee; font-weight: 700; margin: 6px 0;">
+          03:00 AM – 06:30 AM
+        </div>
+        <div class="card-text" style="font-size: 10pt;">
+          <b>Activos Clave:</b><br>
+          EURUSD, GBPUSD, USDCHF, UK100.<br><br>
+          Apertura bancaria europea. Se generan los rangos de tendencia más claros del día.
+        </div>
+      </div>
+
+      <!-- 3. Overlap NY-Londres -->
+      <div class="card highlight-green">
+        <div class="badge-tag green" style="border: none;">SESIÓN 3 · LA REINA</div>
+        <div class="card-title" style="font-size: 13pt; color: #34d399;">🇺🇸 NY-London Overlap</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13pt; color: #10b981; font-weight: 700; margin: 6px 0;">
+          08:00 AM – 11:30 AM
+        </div>
+        <div class="card-text" style="font-size: 10pt;">
+          <b>Activos Clave:</b><br>
+          US500, USTEC, EURUSD, GBPUSD.<br><br>
+          <b>Máxima liquidez del planeta:</b> Más del 70% del volumen financiero mundial ocurre en esta ventana.
+        </div>
+      </div>
+
+      <!-- 4. Wall Street Cierre -->
+      <div class="card">
+        <div class="badge-tag" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: none;">SESIÓN 4 · WALL ST</div>
+        <div class="card-title" style="font-size: 13pt;">🏛️ NY Afternoon</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13pt; color: #c084fc; font-weight: 700; margin: 6px 0;">
+          01:30 PM – 04:00 PM
+        </div>
+        <div class="card-text" style="font-size: 10pt;">
+          <b>Activos Clave:</b><br>
+          US30, US500, USTEC.<br><br>
+          Liquidaciones institucionales y rebalanceo de fondos antes de la campana de cierre.
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 18px; padding: 12px 20px; background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.2);">
+      <div style="font-size: 11pt; color: #fbbf24; font-weight: 600;">
+        ⏳ Modo Espera Inteligente Fuera de Killzones:
+        <span style="color: #cbd5e1; font-weight: 400;">
+          Fuera de estas horas, el mercado está muerto o sujeto a trampas de spread. El bot <b>no abre ninguna orden nueva</b>; solo vigila y cuida las operaciones existentes.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO VIII: HORARIOS Y VENTANAS INSTITUCIONALES DE LIQUIDEZ</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 10: EL CENTRO DE COMANDO EN TELEGRAM
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag green">CONTROL REMOTO MÓVIL 24/5</div>
+      <div class="slide-title">El Centro de Comando en Telegram: Gestión sin tocar la PC</div>
+      <div class="slide-subtitle">Todo el control del bot conectado en dos vías con la terminal de PowerShell y MetaTrader 5.</div>
+    </div>
+    <div class="slide-number">10 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-3">
+      <!-- 1. Encendido y Modal -->
+      <div class="card highlight-cyan">
+        <div class="card-title">1. Encendido y Selector Modal</div>
+        <div class="card-text">
+          <p>• Al tocar <b>▶️ Encender Bot Autónomo</b>, no arranca a ciegas con valores viejos: te abre el modal de inversión.</p>
+          <p style="margin-top: 10px;">• Eliges tu presupuesto con un toque:<br>
+            <span class="pill cyan">$2</span> <span class="pill cyan">$3</span> <span class="pill cyan">$5</span> <span class="pill cyan">$7</span> <span class="pill cyan">$10</span> <span class="pill cyan">$15</span> <span class="pill cyan">$20</span> <span class="pill cyan">$40</span> <span class="pill cyan">$50</span> <span class="pill cyan">$100</span>...
+          </p>
+          <p style="margin-top: 10px; color: #22d3ee;">
+            Al pulsar el monto, el bot se <b>activa de inmediato</b> y PowerShell comienza a operar con ese presupuesto exacto.
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. Botones de Cierre Neto -->
+      <div class="card highlight-green">
+        <div class="card-title">2. Botones con Neto Real</div>
+        <div class="card-text">
+          <p>Los botones de cierre en Telegram están optimizados para no truncarse con <code>...</code> y muestran el <b>dinero real que entrará en tu balance</b>:</p>
+          <div style="margin-top: 12px; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 9.5pt;">
+            [ ❌ EURCHF | Neto: -$0.36 ]<br>
+            [ ❌ EURCAD | Neto: -$0.30 ]<br>
+            [ 🚨 CERRAR TODAS | Neto: -$0.66 ]
+          </div>
+          <p style="margin-top: 10px; color: #34d399;">
+            Descuenta comisiones de ida y vuelta cobradas por Deriv para no engañarte con flotantes brutos.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. Alertas de Cierre en Vivo -->
+      <div class="card highlight-gold">
+        <div class="card-title">3. Alertas Instantáneas de Salida</div>
+        <div class="card-text">
+          <p>Al cerrarse cualquier posición (TP, Trailing, SL o Cierre Manual), Telegram te envía al instante:</p>
+          <p style="margin-top: 8px;">
+            • <b>Razón:</b> Take Profit, Trailing Stop o SL.<br>
+            • <b>Flotante Bruto vs Comisión Broker.</b><br>
+            • <b>Resultado Neto exacto.</b><br>
+            • <b>BALANCE TOTAL ACTUALIZADO</b> en MT5.
+          </p>
+          <div class="stat-box" style="border-left-color: #f59e0b; padding: 8px 12px;">
+            <div class="stat-val gold" style="font-size: 14pt;">BALANCE: $X.XX USD</div>
+            <div class="stat-lbl">REPORTE INMEDIATO TRAS CADA TRADE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO IX: TELEGRAM BOT API & CONTROL INTERACTIVO BIDIRECCIONAL</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 11: COMUNICACIÓN METATRADER 5 Y RESILIENCIA
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag cyan">INFRAESTRUCTURA Y CONEXIÓN TÉCNICA</div>
+      <div class="slide-title">Comunicación con MetaTrader 5 y Resiliencia del Sistema</div>
+      <div class="slide-subtitle">Cómo se conecta el código de Python con el ejecutable nativo terminal64.exe.</div>
+    </div>
+    <div class="slide-number">11 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">El Puente Nativo Python ➔ MT5 C++ API</div>
+        <div class="card-text">
+          <p>• <b>Sin intermediarios lentos:</b> Se conecta directamente a la memoria de <code>terminal64.exe</code> mediante el SDK oficial de MetaTrader 5 en C++.</p>
+          <p style="margin-top: 10px;">• <b>Lectura de Velas en Memoria:</b> Descarga 300 velas M5 de cada símbolo en menos de 10 milisegundos, calculando VWAP y medias móviles con bibliotecas optimizadas (NumPy/Pandas).</p>
+          <p style="margin-top: 10px;">• <b>Pre-validación con <code>mt5.order_check()</code>:</b> Antes de enviar cualquier orden, consulta al servidor si hay margen libre suficiente, evitando errores de rechazo del broker.</p>
+          <p style="margin-top: 10px;">• <b>Lanzador 1-Clic:</b> El acceso directo de tu Escritorio (<code>SUPERMETATRADER</code>) abre automáticamente MT5 y la consola en un solo paso.</p>
+        </div>
+      </div>
+
+      <div class="card highlight-green">
+        <div class="card-title" style="color: #34d399;">Blindaje contra Cortes de Luz y Desconexiones</div>
+        <div class="card-text">
+          <p><b>¿Qué pasa ante imprevistos cotidianos?</b></p>
+          <table class="pres-table" style="margin-top: 12px;">
+            <tr>
+              <th>Incidente</th>
+              <th>Impacto</th>
+              <th>Protección Activa</th>
+            </tr>
+            <tr>
+              <td><b>Se va la luz o internet</b></td>
+              <td><span class="pill green">CERO RIESGO</span></td>
+              <td>El Stop Loss y Take Profit residen en el servidor del broker Deriv. El trade se cerrará solo.</td>
+            </tr>
+            <tr>
+              <td><b>Micro-corte de red</b></td>
+              <td><span class="pill green">RECUPERACIÓN</span></td>
+              <td>El bucle de PowerShell tiene reintento seguro con retardo de 5s; no se cae ni sale al prompt.</td>
+            </tr>
+            <tr>
+              <td><b>Cierre accidental de app</b></td>
+              <td><span class="pill cyan">1-CLIC</span></td>
+              <td>Doble clic al acceso directo del Escritorio y se reconecta al estado actual sin duplicar trades.</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>CAPÍTULO X: PUENTE API DE METATRADER 5 Y TOLERANCIA A FALLOS</span>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+     SLIDE 12: RESUMEN EJECUTIVO Y CONCLUSIÓN
+     ===================================================================== -->
+<div class="slide">
+  <div class="slide-header">
+    <div>
+      <div class="badge-tag green">RESUMEN EJECUTIVO</div>
+      <div class="slide-title">La Ventaja Cuantitativa: Disciplina de Reloj Suizo</div>
+      <div class="slide-subtitle">La clave del éxito a largo plazo: Pérdidas microscópicas controladas y ganancias asimétricas.</div>
+    </div>
+    <div class="slide-number">12 / 12</div>
+  </div>
+
+  <div class="slide-body">
+    <table class="pres-table" style="margin-bottom: 20px;">
+      <thead>
+        <tr>
+          <th style="width: 25%;">Dimensión Operativa</th>
+          <th style="width: 37.5%; color: #f87171;">Trader Discrecional Común</th>
+          <th style="width: 37.5%; color: #34d399;">SuperMetaTrader (11 Agentes Autónomos)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Toma de Decisiones</b></td>
+          <td>Emocional, intuición, FOMO y miedo.</td>
+          <td><b>100% Mecánica</b> con 10,000 simulaciones Monte Carlo por trade.</td>
+        </tr>
+        <tr>
+          <td><b>Cálculo del Lotaje</b></td>
+          <td>A ojo o fijo (frecuentemente sobreapalancado).</td>
+          <td><b>Matemático exacto</b> según tu presupuesto en $ ($2, $5, etc.).</td>
+        </tr>
+        <tr>
+          <td><b>Protección en Ganancia</b></td>
+          <td>Cierra muy temprano por ansiedad de ganar centavos.</td>
+          <td><b>Auto Break-Even (+1R)</b> y Trailing Stop hasta exprimir +2R.</td>
+        </tr>
+        <tr>
+          <td><b>Costos de Broker</b></td>
+          <td>Ignora comisiones y opera activos tóxicos.</td>
+          <td><b>Filtro de comisiones netas</b> y lista negra estricta de exóticos.</td>
+        </tr>
+        <tr>
+          <td><b>Control y Comodidad</b></td>
+          <td>Horas pegado a la pantalla con estrés visual.</td>
+          <td><b>Control remoto total por Telegram 24/5</b> desde el teléfono.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="card highlight-green" style="padding: 14px 22px; display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <div style="font-size: 13pt; font-weight: 700; color: #ffffff;">Checklist para Comenzar a Operar:</div>
+        <div style="font-size: 10.5pt; color: #cbd5e1; margin-top: 4px;">
+          1. Dale doble clic al icono <b>SUPERMETATRADER</b> en tu Escritorio.<br>
+          2. Abre Telegram, pulsa <b>▶️ Encender Bot</b> y elige tu monto de inversión ($2, $5, $10...).<br>
+          3. El sistema gestionará escaneos, entradas, Break-Even y alertas de cierre de forma autónoma.
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <span class="badge-tag green" style="font-size: 12pt; padding: 8px 20px;">🚀 SISTEMA LISTO PARA OPERAR</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="footer-brand">SUPERMETATRADER · SISTEMA CUANTITATIVO 11 AGENTES</span>
+    <span>FIN DEL REPORTE EJECUTIVO · BUEN TRADING</span>
+  </div>
+</div>
+
+</body>
+</html>

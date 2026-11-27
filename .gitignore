@@ -1,0 +1,43 @@
+# Secrets & credentials (NEVER commit or share)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+
+# Runtime trader state, account configs, snapshots, charts & databases
+trader/*
+!trader/config.example.json
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.jsonl.bak
+*.tmp
+*.lock
+*.bak
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local logs, archives & OS artifacts
+*.log
+*.zip
+Thumbs.db
+.DS_Store
+
+# Graphify local knowledge graph
+graphify-out/
