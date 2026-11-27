@@ -58,8 +58,8 @@ ADVISOR_MODEL_CHOICES: Dict[str, Dict[str, str]] = {
         "key": "deepseek",
         "label": "DeepSeek V4.1",
         "btn": "🐋 DeepSeek V4.1",
-        "model_id": "deepseek/deepseek-v4.1-flash-1017",
-        "desc": "DeepSeek v4.1 Flash Think ($0.15/$0.60 por 1M · Predeterminado)",
+        "model_id": "deepseek/deepseek-v4.1",
+        "desc": "DeepSeek V4.1 Completo (Predeterminado)",
     },
     "deepseek_v41": {
         "key": "deepseek_v41",
@@ -2463,6 +2463,51 @@ def _build_deterministic_fallback_analysis(
     return to_safe_telegram_html(raw)
 
 
+def build_context_data_card_html(ctx: Dict[str, Any]) -> str:
+    """
+    Construye el Mensaje 2 (Ficha Técnica de Datos Recibidos por la IA) bien espaciado y con iconos
+    para que el trader pueda auditar el contexto numérico exacto sin saturar el análisis principal.
+    """
+    ticket = int(ctx.get("ticket") or 0)
+    sym = str(ctx.get("clean_symbol") or ctx.get("symbol") or "")
+    side = str(ctx.get("side") or "")
+    dig = int(ctx.get("digits") or 5)
+    pm = ctx.get("position_metrics") or {}
+    ind = ctx.get("technical_indicators") or {}
+    mtf = ctx.get("mtf_structure") or {}
+    liq = ctx.get("liquidity_levels") or {}
+    pf = ctx.get("prop_firm_status") or {}
+    macro = ctx.get("macro_context") or {}
+    dxy = ctx.get("dxy_context") or {}
+
+    lines: List[str] = [
+        f"🧾 <b>DATOS DE CONTEXTO RECIBIDOS · #{ticket} {html.escape(sym)} ({html.escape(side)})</b>",
+        "━━━━━━━━━━━━━━",
+        "",
+        "📊 <b>Posición y Riesgo</b>",
+        f"• Volumen: <code>{float(ctx.get('volume') or 0.0):.2f} lotes</code> | Abierta: <code>{pm.get('minutes_open', 0)} min</code>",
+        f"• Entrada: <code>{_fmt_price(pm.get('entry_price', 0), dig)}</code> | Actual: <code>{_fmt_price(pm.get('current_price', 0), dig)}</code>",
+        f"• SL: <code>{_fmt_price(pm.get('sl', 0), dig)}</code> (<code>{pm.get('dist_to_sl_pips', 'N/D')}p</code>) | TP: <code>{_fmt_price(pm.get('tp', 0), dig)}</code> (<code>{pm.get('dist_to_tp_pips', 'N/D')}p</code>)",
+        f"• Riesgo SL: <code>{pm.get('risk_pct_of_balance', 'N/D')}%</code> (<code>${pm.get('risk_usd', 'N/D')}</code>) | Flotante: <code>{_fmt_usd(pm.get('net_pnl_usd', 0.0))} ({float(pm.get('r_multiple') or 0.0):+.2f}R)</code>",
+        "",
+        "📈 <b>Indicadores M5 / M15 / H1</b>",
+        f"• VWAP M5: <code>{_fmt_price(ind.get('vwap', 0), dig)}</code> | EMA300 M5: <code>{_fmt_price(ind.get('ema_300', 0), dig)}</code>",
+        f"• EMA50/200 M5: <code>{_fmt_price(ind.get('ema_50', 0), dig)}</code> / <code>{_fmt_price(ind.get('ema_200', 0), dig)}</code>",
+        f"• ADX M5: <code>{ind.get('adx_14', 'N/D')}</code> | RSI M5/M15/H1: <code>{ind.get('rsi_14', 'N/D')}</code> / <code>{ind.get('rsi_14_m15', 'N/D')}</code> / <code>{ind.get('rsi_14_h1', 'N/D')}</code>",
+        f"• BB %B M5: <code>{ind.get('bb_pct_b', 'N/D')}</code> | Z-Score20: <code>{ind.get('zscore_20', 'N/D')}</code>",
+        "",
+        "🗺️ <b>Estructura Mayor, ADR y Liquidez</b>",
+        f"• MTF: M15=<code>{html.escape(str(mtf.get('m15_trend', 'N/D')))}</code> | H1=<code>{html.escape(str(mtf.get('h1_trend', 'N/D')))}</code> | H4=<code>{html.escape(str(mtf.get('h4_trend', 'N/D')))}</code> | D1=<code>{html.escape(str(mtf.get('d1_trend', 'N/D')))}</code>",
+        f"• ADR(14) consumido: <code>{liq.get('adr_consumed_pct', 'N/D')}%</code> | PDH/PDL: <code>{_fmt_price(liq.get('pdh', 0), dig)}</code> / <code>{_fmt_price(liq.get('pdl', 0), dig)}</code>",
+        f"• Asia High/Low: <code>{_fmt_price(liq.get('asia_session_high', 0), dig)}</code> / <code>{_fmt_price(liq.get('asia_session_low', 0), dig)}</code>",
+        "",
+        "🏦 <b>Prop Firm y Macro</b>",
+        f"• Cupo hoy: Trades <code>{pf.get('trades_today', 'N/D')}/{pf.get('max_trades_per_day', 6)}</code> | SLs <code>{pf.get('daily_sl_count', 'N/D')}/{pf.get('max_daily_losses', 3)}</code>",
+        f"• DXY sintético: <code>{dxy.get('dxy_value', 'N/D')}</code> (<code>{html.escape(str(dxy.get('usd_bias', 'N/D')))}</code>) | Macro: <code>{html.escape(str(macro.get('status_label') or macro.get('block_reason') or 'Despejado'))[:80]}</code>",
+    ]
+    return "\n".join(lines)
+
+
 def analyze_open_position(
     ticket: int,
     engine: Optional[Any] = None,
@@ -2515,14 +2560,23 @@ def analyze_open_position(
         f"Actúa como {inst_prof['specialist_role']}. Analiza EN VIVO la operación abierta **#{ticket} {sym_clean} ({side} {ctx['volume']:.2f} lotes)**.\n"
         f"Entrada exacta: {_fmt_price(pm['entry_price'], dig)} | Precio actual: {_fmt_price(pm['current_price'], dig)} | "
         f"Lleva {pm['minutes_open']} min abierta | Flotante neto: {_fmt_usd(pm['net_pnl_usd'])} ({pm['r_multiple']:+.2f}R).\n"
-        "ESTILO: Español natural, claro, directo y profesional (máximo **2200 caracteres** visibles, SIN nombres internos de claves JSON, "
-        "usando terminología correcta y breves ejemplos aterrizados solo cuando aclaren un riesgo concreto, sin exagerar ni imaginar).\n"
-        "Completa obligatoriamente estas 5 secciones:\n"
-        "1. **Estrategia, Vigencia Real y Acción del Precio:** Declara la estrategia exacta y su vigencia verificada (**VIGENTE / DEBILITADA / INVALIDADA**) con sus criterios cumplidos/incumplidos. Evalúa régimen al entrar vs actual, velas M5/M15/H1 (hora `Srv`, solo mechas `>= 30%`), VWAP, EMA 50/200/300, Bollinger y alertas de SL frente a EMA 300 / PDH / PDL / Asia.\n"
-        f"2. **Riesgo Real, Cartera Correlacionada y Prop Firm:** Riesgo individual (% y $) y, si existe doble exposición USD sin BE, indica el **estado/PnL real de la otra posición**, el riesgo combinado y el cruce con noticias próximas. Incluye % del SL consumido, cupo diario (`SL hoy X/3`, `Trades Y/6`), colchón preventivo (-2%) vs oficial (-4%) y precios exactos de TP1 50% / BE puro (+{be_r_live:.2f}R y reglas escalonadas v3.0).\n"
-        "3. **Estructura Mayor (H1/H4/D1), ADR, Liquidez y Macro:** Alineación M15/H1/H4/D1, **ADR(14) consumido hoy** y si el TP exige expansión extrema, niveles PDH/PDL y Asia High/Low (incluyendo **TODAS** las alertas de liquidez y cualquier **trampa BE+ vs PDL/PDH/Asia**), DXY sintético, estudio horario H1, Diario Bayesiano (advirtiendo si `N < 10` es muestra insuficiente), ForexFactory y noticias.\n"
-        "4. **Plan Objetivo (Precio + Time-Stop):** Explica con claridad qué invalidaría la operación antes del SL (solo si existen candidatos estructurales válidos, con resta exacta en pips contra el SL; si no hay ninguno, indica que se respeta el plan mecánico SL/BE+/TP), el progreso del Time-Stop y cuánto falta para el próximo cambio de sesión.\n"
-        "5. **Veredicto Final (1 línea):** 100% coherente con la sección 4 (`MANTENER / VIGILAR NIVEL <precio>`, `MANTENER BAJO SL DURO` o `CERRAR AHORA / REDUCIR RIESGO`) y el motivo principal.\n\n"
+        "ESTILO VISUAL OBLIGATORIO (Telegram amigable y escaneable — CERO muros de texto):\n"
+        "- Máximo **1600 caracteres** visibles, en español claro y directo.\n"
+        "- Usa **iconos** al inicio de cada sección, **una línea en blanco entre secciones** y **viñetas cortas (`•`) de máximo 1–2 líneas**.\n"
+        "- NO satures el texto con listas largas de precios/indicadores (los datos crudos se enviarán aparte en un segundo mensaje). Menciona SOLO los 2 o 3 niveles realmente decisivos.\n"
+        "- SIN nombres internos de claves JSON.\n\n"
+        "Usa exactamente esta estructura:\n"
+        "🎯 **1. Veredicto Rápido**\n"
+        "• Acción clara (`MANTENER BAJO SL DURO`, `MANTENER / VIGILAR <precio>` o `CERRAR / REDUCIR RIESGO`) y el motivo principal en 1 línea.\n\n"
+        "🧭 **2. Qué Está Haciendo el Precio**\n"
+        "• Vigencia real de la estrategia (`VIGENTE / DEBILITADA / INVALIDADA`) y por qué.\n"
+        "• Lectura limpia de la acción del precio actual (velas M5/M15/H1 hora `Srv`, VWAP y tendencia mayor).\n\n"
+        "🛡️ **3. Riesgo y Protección Prop Firm**\n"
+        "• Riesgo real, cupo diario (`Trades` y `SLs`), correlación y reglas activas de salida (TP único o parciales/BE+ a +{be_r_live:.2f}R).\n\n"
+        "⚠️ **4. Alertas y Niveles Clave**\n"
+        "• Menciona solo riesgos reales (SL cerca de EMA300/PDH/PDL, resistencia de VWAP/PDH, ADR, DXY o noticias).\n\n"
+        "📋 **5. Plan Objetivo**\n"
+        "• Qué precio o condición invalidaría el trade antes del SL (o si se respeta el plan mecánico SL/TP tal cual) y tiempo al próximo cambio de sesión.\n\n"
         f"CONTEXTO EN VIVO JSON:\n{json.dumps(ctx, ensure_ascii=False, default=str)}"
     )
 
@@ -2582,6 +2636,7 @@ def analyze_open_position(
         "openrouter_balance": or_balance,
         "initial_turn_user": f"[Solicitud de análisis en vivo para #{ticket} {sym_clean} ({side}) a {ctx['time_now_vnz']}]",
         "initial_turn_assistant": assistant_raw,
+        "context_data_html": build_context_data_card_html(ctx),
     }
     return header + body_html + footer, kb, meta
 

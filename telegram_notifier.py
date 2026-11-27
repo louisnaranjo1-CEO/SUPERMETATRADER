@@ -2345,6 +2345,9 @@ class TelegramCommandListener:
                                                         {"role": "assistant", "content": str(ai_meta.get("initial_turn_assistant", ""))},
                                                     ]
                                             send_telegram_long_html(ai_msg, chat_id=_cid, reply_markup=ai_kb, timeout=15)
+                                            if ai_meta.get("context_data_html"):
+                                                time.sleep(0.35)
+                                                send_telegram_long_html(str(ai_meta["context_data_html"]), chat_id=_cid, timeout=15)
                                         except Exception as ai_exc:
                                             send_telegram_message(
                                                 f"⚠️ Error analizando #{_tk} ({html.escape(str(_mi['label']))}): {html.escape(str(ai_exc))}",
