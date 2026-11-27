@@ -199,11 +199,16 @@ def _format_x_ticks(ax: Any, df_vis: pd.DataFrame) -> None:
     n = len(df_vis)
     if n == 0 or "time" not in df_vis.columns:
         return
+    # Convertir timestamps de Hora Servidor MT5 a Hora Venezuela (UTC-4) automáticamente
+    now_ven = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=4)).replace(tzinfo=None)
+    last_bar_dt = pd.to_datetime(df_vis["time"].iloc[-1]).to_pydatetime().replace(tzinfo=None)
+    diff_h = round((last_bar_dt - now_ven).total_seconds() / 3600.0)
+    srv_to_ven_h = int(diff_h) if (2 <= diff_h <= 10) else 6
     step = max(1, n // 7)
     idxs = list(range(0, n, step))
     if (n - 1) not in idxs and (n - 1 - idxs[-1]) >= max(2, step // 2):
         idxs.append(n - 1)
-    labels = [df_vis["time"].iloc[i].strftime("%H:%M") for i in idxs]
+    labels = [(pd.to_datetime(df_vis["time"].iloc[i]).to_pydatetime() - dt.timedelta(hours=srv_to_ven_h)).strftime("%H:%M") for i in idxs]
     ax.set_xticks(idxs)
     ax.set_xticklabels(labels, color=TEXT_MUTED, fontsize=8.5)
 
@@ -388,7 +393,7 @@ def render_open_trade_chart(
 
     # 2. Caja Opening Range (OR High / OR Low) si existe
     if or_high and or_low and or_high > or_low:
-        ax.axhspan(or_low, or_high, color=COLOR_ORB, alpha=0.06, zorder=1)
+        ax.axhspan(or_low, or_high, color=COLOR_ORB, alpha=0.10, zorder=1)
         ax.axhline(or_high, color=COLOR_ORB, linestyle=":", linewidth=1.0, alpha=0.75, zorder=2)
         ax.axhline(or_low, color=COLOR_ORB, linestyle=":", linewidth=1.0, alpha=0.75, zorder=2)
         ax.text(
@@ -494,7 +499,7 @@ def render_open_trade_chart(
     if tp > 0:
         right_tags.append((tp, f" TP {_fmt_price(tp, digits)} (+${abs(potential_profit_usd):.0f}) ", COLOR_TP, "#041a0d"))
     if tp1_px > 0:
-        right_tags.append((tp1_px, f" TP1 {_fmt_price(tp1_px, digits)} ({tp1_r:.2f}R) ", "#15803d", "#ecfdf5"))
+        right_tags.append((tp1_px, f" TP1 50%+BE {_fmt_price(tp1_px, digits)} ({tp1_r:.2f}R) ", "#15803d", "#ecfdf5"))
     if sl > 0:
         right_tags.append((sl, f" SL {_fmt_price(sl, digits)} (-${abs(risk_usd):.0f}) ", COLOR_SL, "#fff1f2"))
 
@@ -529,7 +534,7 @@ def render_open_trade_chart(
     fig.text(
         0.03,
         0.910,
-        f"Patrón: {setup_label} · {volume:.2f} lotes{sub_time} · Eje X: Hora MT5",
+        f"Patrón: {setup_label} · {volume:.2f} lotes{sub_time} · Eje X: Hora VNZ (UTC-4)",
         color=TEXT_MUTED,
         fontsize=8.8,
         ha="left",
@@ -1135,7 +1140,13 @@ def dispatch_live_position_chart_telegram_async(
             sl_pips = round(abs(entry_p - sl_p) / pip_size, 1) if (sl_p > 0 and entry_p > 0) else 0.0
             tp_pips = round(abs(tp_p - entry_p) / pip_size, 1) if (tp_p > 0 and entry_p > 0) else 0.0
             rr_val = round(tp_pips / sl_pips, 2) if sl_pips > 0 else 1.5
-            vnz_str = (datetime.now(timezone.utc) - timedelta(hours=4)).strftime("%I:%M:%S %p")
+            vnz_str = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=4)).strftime("%I:%M:%S %p")
+
+            scaled_plan_live = None
+            if rr_val >= 2.0 and sl_p > 0 and entry_p > 0:
+                init_r_d = abs(entry_p - sl_p)
+                tp1_live_px = (entry_p + 1.25 * init_r_d) if side == "BUY" else (entry_p - 1.25 * init_r_d)
+                scaled_plan_live = {"enabled": True, "tp1_price": round(tp1_live_px, digits), "tp1_r": 1.25}
 
             png_bytes = render_open_trade_chart(
                 df_m5,
@@ -1154,6 +1165,7 @@ def dispatch_live_position_chart_telegram_async(
                 risk_pct=0.5,
                 potential_profit_usd=0.0,
                 setup_label="EN VIVO",
+                scaled_exit_plan=scaled_plan_live,
                 vnz_time_str=vnz_str,
                 digits=digits,
             )
