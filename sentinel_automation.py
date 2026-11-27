@@ -28,7 +28,7 @@ from learning_engine import (
     get_learning_engine,
 )
 from llm_manager import get_llm_manager
-from mt5_execution_engine import MT5ExecutionEngine
+from mt5_execution_engine import MT5ExecutionEngine, get_shared_mt5_engine
 from prop_firm_eleven_agents import (
     ElevenAgentsSuite,
     load_guide_config,
@@ -80,7 +80,7 @@ class SentinelAutomator:
         max_open_positions: int = 3,
         min_confidence_to_trade: float = 72.0,
     ) -> None:
-        self.engine = engine or MT5ExecutionEngine()
+        self.engine = engine or get_shared_mt5_engine(auto_connect=True)
         self.llm = get_llm_manager()
         self.eleven_suite = ElevenAgentsSuite(engine=self.engine, llm=self.llm)
 
@@ -661,6 +661,9 @@ class SentinelAutomator:
                         watchlist=wl_active,
                     )
 
+                    _has_live_pos = int(alert_res.get("open_positions_monitored", 0) or 0) > 0
+                    _early_watch_sleep = _active_pos_watch_sec if _has_live_pos else self.idle_check_interval_seconds
+
                     if enforce_kz_now and not active_window_ok and not kz["is_weekend"]:
                         win_desc = (
                             "Rollover Bancario (17:00-19:59 VNZ · Spreads altos bloqueados)"
@@ -677,9 +680,9 @@ class SentinelAutomator:
                         )
                         console.print(
                             f"[yellow]⏳ [{kz['venezuela_time']} VNZ] Fuera de {win_desc}. MODO ESPERA ACTIVO.[/]\n"
-                            f"   [dim]• Agente 09 activo vigilando {alert_res['open_positions_monitored']} posiciones abiertas (Revisión en {self.idle_check_interval_seconds}s)...[/]"
+                            f"   [dim]• Agente 09 activo vigilando {alert_res['open_positions_monitored']} posiciones abiertas (Revisión en {_early_watch_sleep}s)...[/]"
                         )
-                        time.sleep(self.idle_check_interval_seconds)
+                        time.sleep(_early_watch_sleep)
                         continue
 
                     # ── CAPA 1: CALENDARIO MACRO MULTI-DIVISA (HALT GLOBAL USD + FAIL-CLOSED PROP FIRM + CANCELACIÓN PENDIENTES NO-USD) ──
@@ -711,7 +714,7 @@ class SentinelAutomator:
                             if resume_msg:
                                 send_telegram_message_async(resume_msg)
                             if macro_blocked:
-                                time.sleep(self.idle_check_interval_seconds)
+                                time.sleep(_early_watch_sleep)
                                 continue
 
                             if _non_usd_imminent_events:
@@ -750,7 +753,7 @@ class SentinelAutomator:
                             console.print(f"[bold #f87171]🛑 Calendario maestro error: {_mpe}[/]")
                             if _fail_closed_cal:
                                 console.print("[bold #f87171]🛡️ FAIL-CLOSED PROP FIRM: Ciclo pausado por fallo en consulta de calendario macro.[/]")
-                                time.sleep(self.idle_check_interval_seconds)
+                                time.sleep(_early_watch_sleep)
                                 continue
                     # ─────────────────────────────────────────────────────────────────────────────
 

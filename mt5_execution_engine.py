@@ -740,22 +740,24 @@ class MT5ExecutionEngine:
         norm_sl = self.normalize_price(resolved, sl) if sl > 0 else 0.0
         norm_tp = self.normalize_price(resolved, tp) if tp > 0 else 0.0
 
-        # Verificar distancia mínima de stops (stops_level)
+        # Guardia estricta Fail-Closed: NUNCA desplazar norm_sl ni norm_tp silenciosamente
+        # (ensanchar el SL sobre la marcha violaría el riesgo máximo en USD validado por Agent07).
         min_stop_dist = max(specs["stops_level"] * specs["point"], specs["spread_points"] * specs["point"] * 1.5)
+        geometry_err: Optional[str] = None
         if side_up == "BUY":
             if norm_sl > 0 and (price - norm_sl) < min_stop_dist:
-                norm_sl = self.normalize_price(resolved, price - min_stop_dist * 1.2)
-            if norm_tp > 0 and (norm_tp - price) < min_stop_dist:
-                norm_tp = self.normalize_price(resolved, price + min_stop_dist * 2.4)
+                geometry_err = f"BUY MARKET SL ({norm_sl}) viola distancia mínima ({min_stop_dist:.5f}) respecto a Ask ({price})."
+            elif norm_tp > 0 and (norm_tp - price) < min_stop_dist:
+                geometry_err = f"BUY MARKET TP ({norm_tp}) viola distancia mínima ({min_stop_dist:.5f}) respecto a Ask ({price})."
         else:
             if norm_sl > 0 and (norm_sl - price) < min_stop_dist:
-                norm_sl = self.normalize_price(resolved, price + min_stop_dist * 1.2)
-            if norm_tp > 0 and (price - norm_tp) < min_stop_dist:
-                norm_tp = self.normalize_price(resolved, price - min_stop_dist * 2.4)
+                geometry_err = f"SELL MARKET SL ({norm_sl}) viola distancia mínima ({min_stop_dist:.5f}) respecto a Bid ({price})."
+            elif norm_tp > 0 and (price - norm_tp) < min_stop_dist:
+                geometry_err = f"SELL MARKET TP ({norm_tp}) viola distancia mínima ({min_stop_dist:.5f}) respecto a Bid ({price})."
 
         filling = self.get_supported_filling_mode(resolved)
 
-        return {
+        req_out: Dict[str, Any] = {
             "action": mt5.TRADE_ACTION_DEAL,
             "symbol": resolved,
             "volume": float(norm_vol),
@@ -769,6 +771,9 @@ class MT5ExecutionEngine:
             "type_time": mt5.ORDER_TIME_GTC,
             "type_filling": filling,
         }
+        if geometry_err:
+            req_out["_geometry_invalid_reason"] = geometry_err
+        return req_out
 
     def pre_validate_order(self, request: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -778,6 +783,14 @@ class MT5ExecutionEngine:
         with MT5_GLOBAL_LOCK:
             self.ensure_connected()
             req_copy = dict(request)
+            geom_err = req_copy.pop("_geometry_invalid_reason", None)
+            if geom_err:
+                return {
+                    "valid": False,
+                    "retcode": -2,
+                    "comment": str(geom_err),
+                    "request": req_copy,
+                }
 
             fill_candidates = [
                 req_copy.get("type_filling", mt5.ORDER_FILLING_IOC),
@@ -997,32 +1010,43 @@ class MT5ExecutionEngine:
         deviation: int = 20,
         comment: Optional[str] = None,
         expected_price: Optional[float] = None,
+        prevalidated_request: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
-        Construye, pre-valida con mt5.order_check() y envía la orden con mt5.order_send().
-        Registra además telemetría real de slippage (incluyendo deriva decisión->fill si se pasa `expected_price`),
-        spread en vivo y latencia del fill.
+        Construye, pre-valida con mt5.order_check() (o reutiliza `prevalidated_request` ya validado por Agent08)
+        y envía la orden con mt5.order_send() sin doble reconstrucción ni deriva de SL/TP.
         """
-        request = self.build_order_request(
-            symbol=symbol,
-            side=side,
-            volume=volume,
-            sl=sl,
-            tp=tp,
-            deviation=deviation,
-            comment=comment,
-        )
-        validation = self.pre_validate_order(request)
-        if not validation["valid"]:
-            return {
-                "executed": False,
-                "stage": "order_check",
-                "retcode": validation["retcode"],
-                "comment": validation["comment"],
-                "request": validation["request"],
-            }
-
-        validated_request = validation["request"]
+        if prevalidated_request is not None:
+            validated_request = dict(prevalidated_request)
+            geom_err = validated_request.pop("_geometry_invalid_reason", None)
+            if geom_err:
+                return {
+                    "executed": False,
+                    "stage": "market_geometry_guard",
+                    "retcode": -2,
+                    "comment": str(geom_err),
+                    "request": validated_request,
+                }
+        else:
+            request = self.build_order_request(
+                symbol=symbol,
+                side=side,
+                volume=volume,
+                sl=sl,
+                tp=tp,
+                deviation=deviation,
+                comment=comment,
+            )
+            validation = self.pre_validate_order(request)
+            if not validation["valid"]:
+                return {
+                    "executed": False,
+                    "stage": "order_check",
+                    "retcode": validation["retcode"],
+                    "comment": validation["comment"],
+                    "request": validation["request"],
+                }
+            validated_request = validation["request"]
         initial_quoted_price = float(validated_request.get("price", 0.0) or 0.0)
         send_res, validated_request, latency_ms = self._send_order_with_retry(
             validated_request,
@@ -1150,41 +1174,53 @@ class MT5ExecutionEngine:
         deviation: int = 20,
         expiration_hours: int = 2,
         comment: Optional[str] = None,
+        prevalidated_request: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Construye, pre-valida y envía una orden pendiente LIMIT (BUY_LIMIT / SELL_LIMIT) a MT5.
         """
-        request = self.build_limit_order_request(
-            symbol=symbol,
-            side=side,
-            price=price,
-            volume=volume,
-            sl=sl,
-            tp=tp,
-            deviation=deviation,
-            expiration_hours=expiration_hours,
-            comment=comment,
-        )
-        geom_err = request.pop("_geometry_invalid_reason", None)
-        if geom_err:
-            return {
-                "executed": False,
-                "stage": "limit_geometry_guard",
-                "retcode": -2,
-                "comment": str(geom_err),
-                "request": request,
-            }
-        validation = self.pre_validate_order(request)
-        if not validation["valid"]:
-            return {
-                "executed": False,
-                "stage": "order_check",
-                "retcode": validation["retcode"],
-                "comment": validation["comment"],
-                "request": validation["request"],
-            }
-
-        validated_request = validation["request"]
+        if prevalidated_request is not None:
+            validated_request = dict(prevalidated_request)
+            geom_err = validated_request.pop("_geometry_invalid_reason", None)
+            if geom_err:
+                return {
+                    "executed": False,
+                    "stage": "limit_geometry_guard",
+                    "retcode": -2,
+                    "comment": str(geom_err),
+                    "request": validated_request,
+                }
+        else:
+            request = self.build_limit_order_request(
+                symbol=symbol,
+                side=side,
+                price=price,
+                volume=volume,
+                sl=sl,
+                tp=tp,
+                deviation=deviation,
+                expiration_hours=expiration_hours,
+                comment=comment,
+            )
+            geom_err = request.pop("_geometry_invalid_reason", None)
+            if geom_err:
+                return {
+                    "executed": False,
+                    "stage": "limit_geometry_guard",
+                    "retcode": -2,
+                    "comment": str(geom_err),
+                    "request": request,
+                }
+            validation = self.pre_validate_order(request)
+            if not validation["valid"]:
+                return {
+                    "executed": False,
+                    "stage": "order_check",
+                    "retcode": validation["retcode"],
+                    "comment": validation["comment"],
+                    "request": validation["request"],
+                }
+            validated_request = validation["request"]
         send_res, validated_request, latency_ms = self._send_order_with_retry(
             validated_request,
             mode="entry",

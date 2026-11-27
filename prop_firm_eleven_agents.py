@@ -45,7 +45,7 @@ import pandas as pd
 from pydantic import BaseModel, Field
 
 from llm_manager import LLMManager, get_llm_manager
-from mt5_execution_engine import MT5ExecutionEngine, WATCHLIST_SYMBOLS
+from mt5_execution_engine import MT5ExecutionEngine, WATCHLIST_SYMBOLS, get_shared_mt5_engine
 from learning_engine import (
     CONFIG_FILE_LOCK,
     MT5_GLOBAL_LOCK,
@@ -2635,21 +2635,22 @@ class Agent05_TraderTimeMachine:
         raw_s_dh = dh_all[idx_matrix]
         raw_s_dl = dl_all[idx_matrix]
         raw_s_dc = dc_all[idx_matrix]
+        # Simetría antitética par/impar (`1::2`) para eliminar drift direccional de 17 días y balancear 50/50 cada mitad IS/OOS:
+        # - En setups condicionados (ORB/MR): el Bloque 0 (0:block_len, primeros 30 min) retiene el impulso/reversión real del patrón,
+        #   y los Bloques 1..5 (30..180 min) se simetrizan antitéticamente (varianza real de sesión, drift nulo).
+        # - En setups no condicionados: todos los bloques se simetrizan antitéticamente en filas impares (`1::2`).
+        sampled_dh = raw_s_dh.copy()
+        sampled_dl = raw_s_dl.copy()
+        sampled_dc = raw_s_dc.copy()
         if is_mr_setup or is_orb_confirmed:
-            sampled_dh = raw_s_dh
-            sampled_dl = raw_s_dl
-            sampled_dc = raw_s_dc
+            if horizon_bars > block_len:
+                sampled_dh[1::2, block_len:] = -raw_s_dl[1::2, block_len:]
+                sampled_dl[1::2, block_len:] = -raw_s_dh[1::2, block_len:]
+                sampled_dc[1::2, block_len:] = -raw_s_dc[1::2, block_len:]
         else:
-            half_n = n_replays // 2
-            sampled_dh = np.empty_like(raw_s_dh)
-            sampled_dl = np.empty_like(raw_s_dl)
-            sampled_dc = np.empty_like(raw_s_dc)
-            sampled_dh[:half_n] = raw_s_dh[:half_n]
-            sampled_dl[:half_n] = raw_s_dl[:half_n]
-            sampled_dc[:half_n] = raw_s_dc[:half_n]
-            sampled_dh[half_n:] = -raw_s_dl[half_n:]
-            sampled_dl[half_n:] = -raw_s_dh[half_n:]
-            sampled_dc[half_n:] = -raw_s_dc[half_n:]
+            sampled_dh[1::2, :] = -raw_s_dl[1::2, :]
+            sampled_dl[1::2, :] = -raw_s_dh[1::2, :]
+            sampled_dc[1::2, :] = -raw_s_dc[1::2, :]
 
         # Evaluar la curva completa de TPs candidatos con paridad EXACTA de Salidas Escalonadas (solo si TP2 >= 2.0R)
         sep = dict(plan_doc.get("scaled_exit_plan") or {})
@@ -2840,19 +2841,35 @@ class Agent05_TraderTimeMachine:
                 else:
                     r_multiples[filled] = runner_r - comm_r_penalty
 
-            fill_rate_v = float(np.mean(filled) * 100.0)
-            if np.any(filled):
-                p_tp2_v = float(np.mean(outcome[filled] == 1) * 100.0)
-                p_tp1_v = float(np.mean(partial_hit[filled]) * 100.0) if (p_pct > 0.0 and tp1_r_v > 0.0) else p_tp2_v
-                p_stop_v = float(np.mean(outcome[filled] == -1) * 100.0)
-                p_be_v = float(np.mean(outcome[filled] == 3) * 100.0)
-                p_neither_v = float(np.mean(outcome[filled] == 0) * 100.0)
-                p_green_v = float(np.mean(r_multiples[filled] > 0) * 100.0)
-                cond_avg_r_v = float(np.mean(r_multiples[filled]))
+            # Split-Half Cross-Validation (elimina Winner's Curse / sobreajuste in-sample al elegir θ*):
+            # - Mitad In-Sample [0 : split_idx] (5,000 caminos): elige el candidato `best_r` (θ*).
+            # - Mitad Out-of-Sample [split_idx : n_replays] (5,000 caminos independientes): reporta E[R] y probabilidades a Agent07.
+            use_oos_split = (n_replays >= 200) and (len(cand_rs) > 1)
+            split_idx = (n_replays // 2) if use_oos_split else 0
+            sel_r_slice = r_multiples[:split_idx] if use_oos_split else r_multiples
+            sel_f_slice = filled[:split_idx] if use_oos_split else filled
+            sel_p_green = float(np.mean(sel_r_slice[sel_f_slice] > 0) * 100.0) if np.any(sel_f_slice) else 0.0
+            sel_avg_r = float(np.mean(sel_r_slice))
+
+            eval_r = r_multiples[split_idx:]
+            eval_f = filled[split_idx:]
+            eval_out = outcome[split_idx:]
+            eval_phit = partial_hit[split_idx:]
+            eval_tbars = bars_to_hit[split_idx:]
+
+            fill_rate_v = float(np.mean(eval_f) * 100.0)
+            if np.any(eval_f):
+                p_tp2_v = float(np.mean(eval_out[eval_f] == 1) * 100.0)
+                p_tp1_v = float(np.mean(eval_phit[eval_f]) * 100.0) if (p_pct > 0.0 and tp1_r_v > 0.0) else p_tp2_v
+                p_stop_v = float(np.mean(eval_out[eval_f] == -1) * 100.0)
+                p_be_v = float(np.mean(eval_out[eval_f] == 3) * 100.0)
+                p_neither_v = float(np.mean(eval_out[eval_f] == 0) * 100.0)
+                p_green_v = float(np.mean(eval_r[eval_f] > 0) * 100.0)
+                cond_avg_r_v = float(np.mean(eval_r[eval_f]))
             else:
                 p_tp2_v = p_tp1_v = p_stop_v = p_be_v = p_neither_v = p_green_v = cond_avg_r_v = 0.0
 
-            t_bars = bars_to_hit[(outcome == 1) & filled]
+            t_bars = eval_tbars[(eval_out == 1) & eval_f]
             med_min = int(np.median(t_bars) * 5) if len(t_bars) > 0 else 0
             return {
                 "r": cand_r,
@@ -2866,23 +2883,25 @@ class Agent05_TraderTimeMachine:
                 "p_be_pct": round(p_be_v, 1),
                 "p_neither_pct": round(p_neither_v, 1),
                 "p_green_pct": round(p_green_v, 1),
-                "avg_r": round(float(np.mean(r_multiples)), 3),
+                "selection_avg_r": round(sel_avg_r, 3),
+                "selection_p_green_pct": round(sel_p_green, 1),
+                "avg_r": round(float(np.mean(eval_r)), 3),
                 "cond_avg_r": round(cond_avg_r_v, 3),
-                "median_r": round(float(np.median(r_multiples)), 3),
-                "p10_r": round(float(np.percentile(r_multiples, 10)), 2),
-                "p90_r": round(float(np.percentile(r_multiples, 90)), 2),
+                "median_r": round(float(np.median(eval_r)), 3),
+                "p10_r": round(float(np.percentile(eval_r, 10)), 2),
+                "p90_r": round(float(np.percentile(eval_r, 90)), 2),
                 "median_minutes_to_target": med_min,
             }
 
         tp_curve_full = [_simulate_for_r(r_cand) for r_cand in cand_rs]
-        # Seleccionar el θ* que maximiza E[R] con probabilidad combinada realista (evita colas fantasma < 12% hit)
-        # y exige margen anti-overfitting >= +0.03R respecto al R estructural base de Agent04.
+        # Seleccionar θ* estrictamente sobre la mitad In-Sample (`selection_avg_r`) y exigir margen >= +0.03R sobre base_r;
+        # el `avg_r` reportado a Agent07 proviene de la mitad Out-of-Sample independiente.
         realistic = [row for row in tp_curve_full if max(row["p_tp1_pct"], row["p_target_pct"]) >= 12.0]
         pool = realistic if realistic else tp_curve_full
-        best_row = max(pool, key=lambda x: (x["avg_r"], x["p_green_pct"]))
+        best_row = max(pool, key=lambda x: (x["selection_avg_r"], x["selection_p_green_pct"]))
         base_row = next((row for row in pool if abs(float(row["r"]) - base_r) < 1e-6), None)
         if base_row is not None and best_row is not base_row:
-            if (float(best_row["avg_r"]) - float(base_row["avg_r"])) < 0.03:
+            if (float(best_row["selection_avg_r"]) - float(base_row["selection_avg_r"])) < 0.03:
                 best_row = base_row
 
         avg_r = float(best_row["avg_r"])
@@ -3321,11 +3340,12 @@ class Agent07_TraderRisk:
                         recent_sym_exits.append((close_ts, round(net_pnl, 2), bool(is_be_plus)))
 
                     if close_ts >= srv_midnight_ts:
+                        sl_loss_floor = max(2.0, float(proposed_risk_usd or 0.0) * 0.15)
                         closed_positions[pid] = {
                             "symbol": sym_c,
                             "close_ts": close_ts,
                             "net_pnl": round(net_pnl, 2),
-                            "is_sl_loss": net_pnl < -0.05,
+                            "is_sl_loss": net_pnl < -sl_loss_floor,
                             "is_be_plus": bool(is_be_plus),
                         }
         except Exception as exc:
@@ -4020,6 +4040,7 @@ class Agent08_TraderBroker:
                     tp=float(o["tp"]),
                     expiration_hours=int(cfg.get("limit_order_expiration_hours", 2)),
                     comment="FT-Limit-MT5",
+                    prevalidated_request=check_res.get("request"),
                 )
             else:
                 exec_res = engine.execute_market_order(
@@ -4030,6 +4051,7 @@ class Agent08_TraderBroker:
                     tp=float(o["tp"]),
                     comment=_market_comment,
                     expected_price=float(o["entry"]),
+                    prevalidated_request=check_res.get("request"),
                 )
 
             if exec_res and exec_res.get("executed"):
@@ -4259,6 +4281,11 @@ class Agent09_TraderAlerts:
                         if hasattr(engine, "get_server_time")
                         else dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
                     )
+                    day_state_cb = Agent07_TraderRisk._sync_server_day_state(
+                        srv_now_cb, bal_cb, eq_cb, persist=(not is_synthetic_run)
+                    )
+                    day_ref_cb = float(day_state_cb.get("day_reference_capital") or max(bal_cb, eq_cb))
+                    eq_drop_00_cb = round(max(0.0, day_ref_cb - eq_cb), 2)
                     risk_ref_cb = max(1.0, round(min(bal_cb, eq_cb) * (PROP_FIRM_RISK_PCT_LOCK / 100.0), 2))
                     hist_cb = Agent07_TraderRisk._inspect_server_day_history(
                         srv_now_cb, "", risk_ref_cb, open_pids=current_tickets
@@ -4266,6 +4293,7 @@ class Agent09_TraderAlerts:
                     realized_today_cb = float(hist_cb.get("realized_today_pnl", 0.0))
                     floating_cb = round(eq_cb - bal_cb, 2)
                     daily_net_cb = round(realized_today_cb + floating_cb, 2)
+                    effective_daily_loss_cb = round(max(eq_drop_00_cb, max(0.0, -daily_net_cb)), 2)
 
                     bot_dll_pct = min(float(cfg.get("daily_loss_limit_pct", 2.0) or 2.0), 2.0)
                     bot_dll_usd = round(start_bal_cb * (bot_dll_pct / 100.0), 2)
@@ -4273,12 +4301,12 @@ class Agent09_TraderAlerts:
                     static_emerg_floor = round(start_bal_cb * (1.0 - 0.075), 2)  # -7.5% antes de -8.0% estático
 
                     hard_survival_breach = (
-                        (bool(cfg.get("enable_daily_loss_limit", True)) and daily_net_cb <= -official_emerg_usd)
+                        (bool(cfg.get("enable_daily_loss_limit", True)) and effective_daily_loss_cb >= official_emerg_usd)
                         or (bool(cfg.get("enable_drawdown_limit", True)) and min(bal_cb, eq_cb) <= static_emerg_floor)
                     )
                     bot_dll_breach = (
                         bool(cfg.get("enable_daily_loss_limit", True))
-                        and daily_net_cb <= -bot_dll_usd
+                        and effective_daily_loss_cb >= bot_dll_usd
                     )
 
                     if hard_survival_breach or bot_dll_breach:
@@ -4307,8 +4335,8 @@ class Agent09_TraderAlerts:
 
                             cb_mode = "SUPERVIVENCIA CUENTA (-3.5% DLL / -7.5% ESTÁTICO)" if hard_survival_breach else f"DLL BOT (-{bot_dll_pct:.2f}%)"
                             cb_reason = (
-                                f"CIRCUIT-BREAKER {cb_mode}: Diario neto={daily_net_cb:+.2f} USD "
-                                f"(Realizado {realized_today_cb:+.2f} + Flotante {floating_cb:+.2f}) | "
+                                f"CIRCUIT-BREAKER {cb_mode}: DD Diario Efectivo=-${effective_daily_loss_cb:.2f} USD "
+                                f"(Caída desde Ref 00:00 [${day_ref_cb:,.2f}]=-${eq_drop_00_cb:.2f} | Neto={daily_net_cb:+.2f}) | "
                                 f"Equidad=${eq_cb:,.2f} (Piso -7.5%=${static_emerg_floor:,.2f}). "
                                 f"Cerradas={len(cb_closed)}, Pendientes canceladas={len(cb_canceled)}, Bot PAUSADO."
                             )
@@ -4322,7 +4350,9 @@ class Agent09_TraderAlerts:
                                 send_telegram_message_async(
                                     f"🚨 <b>CIRCUIT-BREAKER INTRADÍA ACTIVADO ({cb_mode})</b>\n"
                                     f"━━━━━━━━━━━━━━\n"
-                                    f"• <b>Diario Neto (Realizado + Flotante):</b> <code>${daily_net_cb:+.2f} USD</code> "
+                                    f"• <b>DD Diario Efectivo:</b> <code>-${effective_daily_loss_cb:.2f} USD</code> "
+                                    f"(Ref 00:00: <code>${day_ref_cb:,.2f}</code> · Caída: <code>-${eq_drop_00_cb:.2f}</code>)\n"
+                                    f"• <b>Diario Neto (Real + Flot):</b> <code>${daily_net_cb:+.2f} USD</code> "
                                     f"(Real: <code>${realized_today_cb:+.2f}</code> · Flot: <code>${floating_cb:+.2f}</code>)\n"
                                     f"• <b>Balance / Equidad:</b> <code>${bal_cb:,.2f}</code> / <code>${eq_cb:,.2f}</code>\n"
                                     f"• <b>Posiciones liquidadas:</b> <code>{len(cb_closed)}</code> | <b>Pendientes canceladas:</b> <code>{len(cb_canceled)}</code>\n"
@@ -4856,7 +4886,7 @@ class ElevenAgentsSuite:
         engine: Optional[MT5ExecutionEngine] = None,
         llm: Optional[LLMManager] = None,
     ) -> None:
-        self.engine = engine or MT5ExecutionEngine(auto_connect=True)
+        self.engine = engine or get_shared_mt5_engine(auto_connect=True)
         self.llm = llm or get_llm_manager()
 
         self.agent_01_scanner = Agent01_TraderScanner()
@@ -4948,6 +4978,22 @@ class ElevenAgentsSuite:
             except Exception:
                 return True
 
+        _cal_fc_rank = bool(is_prop_firm and eval_cfg.get("macro_fail_closed_prop_firm", True))
+        _cal_ps_rank = int(eval_cfg.get("macro_post_shock_cooldown_minutes", 90) or 90)
+
+        def _sym_macro_clear(sym_name: str) -> bool:
+            if target_symbol or get_economic_calendar is None or now_ven_override is not None:
+                return True
+            try:
+                c_chk = get_economic_calendar().check_now(
+                    symbol=sym_name,
+                    fail_closed_if_unavailable=_cal_fc_rank,
+                    post_shock_cooldown_minutes=_cal_ps_rank,
+                )
+                return not bool(c_chk.get("block_new_entries", False))
+            except Exception:
+                return not _cal_fc_rank
+
         candidates = hits[:1] if target_symbol else hits[:6]
         for cand in candidates:
             sym = cand["symbol"]
@@ -5023,10 +5069,13 @@ class ElevenAgentsSuite:
 
             cand_win_ok = _sym_in_active_window(sym)
             best_win_ok = _sym_in_active_window(best_hit["symbol"])
+            cand_macro_ok = _sym_macro_clear(sym)
+            best_macro_ok = _sym_macro_clear(best_hit["symbol"])
             cand_free_sym = True if target_symbol else (canonical_symbol(sym) not in active_symbols)
             best_free_sym = True if target_symbol else (canonical_symbol(best_hit["symbol"]) not in active_symbols)
             cand_rank = (
                 cand_win_ok,
+                cand_macro_ok,
                 cand_free_sym,
                 bool(cand.get("regime_allow", True)),
                 entry_doc.get("status") == "TRIGGERED",
@@ -5038,6 +5087,7 @@ class ElevenAgentsSuite:
             )
             best_rank = (
                 best_win_ok,
+                best_macro_ok,
                 best_free_sym,
                 bool(best_hit.get("regime_allow", True)),
                 (best_entry is not None and best_entry.get("status") == "TRIGGERED"),

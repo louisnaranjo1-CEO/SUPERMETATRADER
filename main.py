@@ -33,7 +33,7 @@ from agents import (
 from audit_and_verify import run_full_audit
 from learning_engine import get_learning_engine
 from llm_manager import LLMManager, get_llm_manager
-from mt5_execution_engine import MT5ExecutionEngine, WATCHLIST_SYMBOLS
+from mt5_execution_engine import MT5ExecutionEngine, WATCHLIST_SYMBOLS, get_shared_mt5_engine
 from prop_firm_eleven_agents import (
     ElevenAgentsSuite,
     PropFirmExpectancyEngine,
@@ -68,7 +68,7 @@ class TradingDeskTUI:
 
     def __init__(self) -> None:
         self.console = Console()
-        self.engine = MT5ExecutionEngine(auto_connect=True)
+        self.engine = get_shared_mt5_engine(auto_connect=True)
         self.llm: LLMManager = get_llm_manager()
         acc = self.engine.get_account_summary()
         self.guide_cfg = load_guide_config(acc.get("balance"), acc.get("equity"))
@@ -475,28 +475,29 @@ class TradingDeskTUI:
         ).ask()
 
         if action and action.startswith("🚀"):
-            exec_res = self.engine.execute_market_order(
-                symbol=sym,
-                side=order_doc["side"],
-                volume=float(order_doc["volume"]),
-                sl=float(order_doc["sl"]),
-                tp=float(order_doc["tp"]),
-                comment="Prop2K-11Agents-MT5",
+            broker_res = self.eleven_suite.agent_08_broker.run(
+                res["agent_06_budget"],
+                risk_doc,
+                self.engine,
+                auto_execute=True,
             )
-            if exec_res["executed"]:
+            if broker_res.get("executed"):
+                fill_px = broker_res.get("fill_price") or broker_res.get("quoted_price") or order_doc["entry"]
                 self.console.print(
                     Panel(
-                        f"[bold {GREEN}]✓ ORDEN EJECUTADA EN METATRADER 5[/]\n"
-                        f"• Ticket: #{exec_res['order_ticket']} | {sym} {order_doc['side']} {exec_res['volume']} Lotes @ {exec_res['price']}\n"
+                        f"[bold {GREEN}]✓ ORDEN EJECUTADA EN METATRADER 5 (VÍA AGENTE 08 CON SNAPSHOT)[/]\n"
+                        f"• Ticket: #{broker_res['order_ticket']} | {sym} {order_doc['side']} {broker_res['volume']} Lotes @ {fill_px}\n"
                         f"• Stop Loss: {order_doc['sl']} | Take Profit: {order_doc['tp']}",
                         border_style=GREEN,
                     )
                 )
             else:
+                err_c = broker_res.get("execution_comment") or broker_res.get("mt5_order_check_comment") or "Rechazado"
+                err_rc = broker_res.get("mt5_order_check_retcode")
                 self.console.print(
                     Panel(
                         f"[bold {RED}]✗ ORDEN NO EJECUTADA POR EL SERVIDOR MT5[/]\n"
-                        f"• Respuesta: {exec_res['comment']} (retcode={exec_res['retcode']})",
+                        f"• Respuesta: {err_c} (retcode={err_rc})",
                         border_style=RED,
                     )
                 )

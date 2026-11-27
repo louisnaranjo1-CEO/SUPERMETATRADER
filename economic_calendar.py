@@ -530,7 +530,10 @@ class MarketRegimeDetector:
                 "analysis": "Datos insuficientes para detectar régimen.",
             }
 
-        df = df_m5.copy().tail(max(self.lookback + self.atr_period + 10, 100))
+        # Excluir siempre la vela M5 viva en formación (`iloc[-1]`) para que lecturas a +2s de apertura
+        # no sesguen ATR, ADX ni Bollinger Bandwidth a la baja y mantengan paridad exacta con backtest.
+        df_src = df_m5.iloc[:-1] if len(df_m5) > 31 else df_m5
+        df = df_src.copy().tail(max(self.lookback + self.atr_period + 10, 100))
         
         # 1. ATR Relativo
         atr_series = self._compute_atr(df)
